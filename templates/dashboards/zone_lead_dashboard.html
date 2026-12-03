@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Zone Lead Dashboard | VolunteerConnect{% endblock %}
+{% block page_heading %}Zone Lead Dashboard{% endblock %}
+
+{% block content %}
+<div id="dashboard-live-config" data-api-url="{% url 'shifts:live_dashboard_api' %}"></div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <small class="text-muted">Updated <span id="dash-last-updated">{% now "H:i:s" %}</span></small>
+        <h4 class="fw-bold mb-0">Zone Operations & Attendance</h4>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'attendance:manage' %}" class="btn btn-primary"><i class="bi bi-clipboard2-check me-1"></i>Manage Attendance</a>
+        <a href="{% url 'events:zone_list' %}" class="btn btn-outline-navy"><i class="bi bi-geo-alt me-1"></i>Assigned Zones</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card d-flex align-items-center gap-3">
+            <div class="vc-icon-box bg-navy-soft"><i class="bi bi-geo-alt"></i></div>
+            <div>
+                <div class="fs-4 fw-bold">{{ total_zones }}</div>
+                <div class="small text-muted">Assigned Zones</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card d-flex align-items-center gap-3">
+            <div class="vc-icon-box bg-sky-soft"><i class="bi bi-calendar3"></i></div>
+            <div>
+                <div class="fs-4 fw-bold">{{ total_zone_shifts }}</div>
+                <div class="small text-muted">Zone Shifts</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card d-flex align-items-center gap-3">
+            <div class="vc-icon-box bg-success-soft"><i class="bi bi-person-check"></i></div>
+            <div>
+                <div class="fs-4 fw-bold">{{ total_assignments }}</div>
+                <div class="small text-muted">Volunteer Assignments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card d-flex align-items-center gap-3">
+            <div class="vc-icon-box bg-warning-soft"><i class="bi bi-hourglass-split"></i></div>
+            <div>
+                <div class="fs-4 fw-bold">{{ attendance_pending }}</div>
+                <div class="small text-muted">Pending Check-Ins</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Shift Capacity Monitor -->
+    <div class="col-lg-7">
+        <div class="vc-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Zone Shift Capacity Monitor</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Shift / Zone</th>
+                            <th>Time</th>
+                            <th>Capacity</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for shift in zone_shifts %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ shift.title }}</div>
+                                <small class="text-muted">{{ shift.zone.name }} • {{ shift.event.title }}</small>
+                            </td>
+                            <td class="small">{{ shift.date|date:"M d" }} • {{ shift.start_time|time:"H:i" }}–{{ shift.end_time|time:"H:i" }}</td>
+                            <td style="min-width: 130px;">
+                                <div class="small fw-semibold mb-1">{{ shift.registered_count }}/{{ shift.max_capacity }}</div>
+                                <div class="progress">
+                                    <div class="progress-bar {% if shift.is_full %}bg-danger{% elif shift.is_almost_full %}bg-warning{% else %}bg-primary{% endif %}" data-width="{{ shift.capacity_percentage }}"></div>
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'attendance:manage' %}?shift={{ shift.pk }}" class="btn btn-sm btn-outline-navy">Attendance</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center py-4 text-muted">No shifts found for your assigned zones.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedule Changes & Volunteer Assignments -->
+    <div class="col-lg-5">
+        <div class="vc-card p-4 mb-4">
+            <h5 class="fw-bold mb-3">Recent Schedule Changes</h5>
+            {% for log in schedule_changes %}
+            <div class="border-bottom py-2">
+                <div class="d-flex justify-content-between">
+                    <span class="fw-semibold small">{{ log.action }}</span>
+                    <small class="text-muted">{{ log.timestamp|timesince }} ago</small>
+                </div>
+                <div class="small text-muted">{{ log.details }}</div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No recent schedule updates recorded.</p>
+            {% endfor %}
+        </div>
+
+        <div class="vc-card p-4">
+            <h5 class="fw-bold mb-3">Active Volunteer Assignments</h5>
+            {% for a in assignments|slice:":6" %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <div>
+                    <div class="fw-semibold small">{{ a.volunteer }}</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">{{ a.shift.title }} ({{ a.shift.zone.name }})</div>
+                </div>
+                <span class="badge bg-sky-soft text-primary">{{ a.attendance.get_status_display|default:"Pending" }}</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No assignments yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ shift.title }} | VolunteerConnect{% endblock %}
+{% block page_heading %}Shift Details{% endblock %}
+
+{% block content %}
+<div class="{% if not user.is_authenticated %}container py-4{% endif %}">
+    <div class="mb-3 d-flex justify-content-between align-items-center">
+        <a href="{% url 'shifts:shift_list' %}" class="btn btn-sm btn-outline-navy">
+            <i class="bi bi-arrow-left me-1"></i> Back to Live Shifts
+        </a>
+        {% if can_manage %}
+        <div class="d-flex gap-2">
+            <a href="{% url 'shifts:shift_update' shift.pk %}" class="btn btn-sm btn-navy">
+                <i class="bi bi-pencil me-1"></i> Edit Shift
+            </a>
+            <a href="{% url 'attendance:manage' %}?shift={{ shift.pk }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-clipboard2-check me-1"></i> Manage Attendance
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="vc-card p-4 h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <span class="badge bg-sky-soft text-primary">{{ shift.zone.name }} ({{ shift.zone.code }})</span>
+                    <span class="badge {% if shift.status == 'OPEN' %}bg-success-soft text-success{% elif shift.status == 'FULL' %}bg-danger-soft text-danger{% else %}bg-navy-soft text-dark{% endif %} px-3 py-2">
+                        {{ shift.get_status_display }}
+                    </span>
+                </div>
+                <h3 class="fw-bold mb-1" style="color: var(--vc-navy);">{{ shift.title }}</h3>
+                <p class="text-muted mb-3">
+                    Part of <a href="{% url 'events:event_detail' shift.event.pk %}" class="fw-semibold text-decoration-none">{{ shift.event.title }}</a>
+                </p>
+                <p class="text-secondary">{{ shift.description|default:"No extra shift description provided." }}</p>
+
+                <div class="row g-3 border-top pt-3 mt-3 small">
+                    <div class="col-sm-6">
+                        <div class="text-muted">Date</div>
+                        <div class="fw-bold">{{ shift.date|date:"l, M d, Y" }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Time Window</div>
+                        <div class="fw-bold">{{ shift.start_time|time:"H:i" }} – {{ shift.end_time|time:"H:i" }} ({{ shift.duration_hours }} hrs)</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Zone Location</div>
+                        <div class="fw-bold">{{ shift.zone.location_description }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Zone Lead</div>
+                        <div class="fw-bold">{{ shift.zone.lead.get_full_name|default:shift.zone.lead.username|default:"Unassigned" }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="vc-card p-4">
+                <h5 class="fw-bold mb-3">Live Capacity & Registration</h5>
+                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                    <span>Filled Slots</span>
+                    <span>{{ shift.registered_count }} / {{ shift.max_capacity }} ({{ shift.available_slots }} open)</span>
+                </div>
+                <div class="progress mb-4" style="height: 12px;">
+                    <div class="progress-bar {% if shift.is_full %}bg-danger{% elif shift.is_almost_full %}bg-warning{% else %}bg-primary{% endif %}" data-width="{{ shift.capacity_percentage }}"></div>
+                </div>
+
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'volunteers:login' %}?next={% url 'shifts:shift_detail' shift.pk %}" class="btn btn-primary w-100 btn-lg">Sign In to Register</a>
+                {% elif user_signup %}
+                    <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-check-circle-fill fs-5"></i>
+                        <div>You are registered for this shift.</div>
+                    </div>
+                    {% if shift.status != 'COMPLETED' %}
+                    <form method="post" action="{% url 'shifts:shift_withdraw' shift.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger w-100">Withdraw From Shift</button>
+                    </form>
+                    {% endif %}
+                {% elif shift.status == 'OPEN' and not shift.is_full %}
+                    <form method="post" action="{% url 'shifts:shift_register' shift.pk %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Optional Note for Coordinator</label>
+                            <input type="text" name="notes" class="form-control" placeholder="e.g., Certified in First Aid">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100">Register for Shift</button>
+                    </form>
+                {% else %}
+                    <button type="button" class="btn btn-secondary w-100 btn-lg" disabled>
+                        {% if shift.is_full %}Shift Capacity Full{% else %}{{ shift.get_status_display }}{% endif %}
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if can_view_roster %}
+        <div class="col-12">
+            <div class="vc-card p-4">
+                <h5 class="fw-bold mb-3">Registered Volunteers ({{ roster|length }})</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Volunteer</th>
+                                <th>Skills</th>
+                                <th>Registered At</th>
+                                <th>Attendance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in roster %}
+                            <tr>
+                                <td class="fw-semibold">{{ item.volunteer }}</td>
+                                <td class="small text-muted">{{ item.volunteer.skills|default:"—" }}</td>
+                                <td class="small">{{ item.registered_at|date:"M d, Y H:i" }}</td>
+                                <td><span class="badge bg-sky-soft text-primary">{{ item.attendance.get_status_display|default:"Pending" }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-3 text-muted">No volunteers registered yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}My Attendance | VolunteerConnect{% endblock %}
+{% block page_heading %}My Attendance & Hours{% endblock %}
+
+{% block content %}
+<div class="vc-card p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h5 class="fw-bold mb-1">Attendance Summary</h5>
+        <p class="text-muted small mb-0">Verified check-ins and volunteer service hours recorded by Zone Leads.</p>
+    </div>
+    <div class="text-end">
+        <div class="fs-3 fw-bold text-primary">{{ total_hours }} hrs</div>
+        <div class="small text-muted">Total Logged Hours</div>
+    </div>
+</div>
+
+<div class="vc-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-4">Shift</th>
+                    <th>Zone</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Hours</th>
+                    <th class="pe-4">Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="fw-semibold">{{ record.signup.shift.title }}</div>
+                        <small class="text-muted">{{ record.signup.shift.event.title }}</small>
+                    </td>
+                    <td class="small">{{ record.signup.shift.zone.name }}</td>
+                    <td class="small">{{ record.signup.shift.date|date:"M d, Y" }}</td>
+                    <td>
+                        <span class="badge {% if record.status in 'PRESENT,COMPLETED' %}bg-success-soft text-success{% elif record.status == 'ABSENT' %}bg-danger-soft text-danger{% elif record.status == 'LATE' %}bg-warning-soft text-warning{% else %}bg-sky-soft text-primary{% endif %}">
+                            {{ record.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold">{{ record.hours_logged }}</td>
+                    <td class="pe-4 small text-muted">{{ record.remarks|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No attendance records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

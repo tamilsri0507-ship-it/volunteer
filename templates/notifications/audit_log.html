@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit History | VolunteerConnect{% endblock %}
+{% block page_heading %}System Audit History{% endblock %}
+
+{% block content %}
+<div class="vc-card p-4 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Filter by Entity</label>
+            <select name="model" class="form-select">
+                <option value="">All Entities</option>
+                <option value="Shift" {% if target_filter == 'Shift' %}selected{% endif %}>Shift</option>
+                <option value="Signup" {% if target_filter == 'Signup' %}selected{% endif %}>Signup</option>
+                <option value="Attendance" {% if target_filter == 'Attendance' %}selected{% endif %}>Attendance</option>
+                <option value="Event" {% if target_filter == 'Event' %}selected{% endif %}>Event</option>
+                <option value="User" {% if target_filter == 'User' %}selected{% endif %}>User</option>
+                <option value="Announcement" {% if target_filter == 'Announcement' %}selected{% endif %}>Announcement</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{% url 'notifications:audit_log' %}" class="btn btn-outline-navy">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="vc-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-4">Timestamp</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Previous State</th>
+                    <th>New State</th>
+                    <th class="pe-4">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="ps-4 small text-muted text-nowrap">{{ log.timestamp|date:"M d, Y H:i:s" }}</td>
+                    <td class="small fw-semibold">{{ log.user.username|default:"System" }}</td>
+                    <td><span class="badge bg-sky-soft text-primary">{{ log.action }}</span></td>
+                    <td class="small text-muted">{{ log.previous_state|default:"—" }}</td>
+                    <td class="small text-dark">{{ log.new_state|default:"—" }}</td>
+                    <td class="pe-4 small">{{ log.details }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No audit records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

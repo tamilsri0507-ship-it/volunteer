@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Events | VolunteerConnect{% endblock %}
+{% block page_heading %}Volunteering Events{% endblock %}
+
+{% block content %}
+<div class="vc-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <h5 class="fw-bold mb-0">Community & Organizational Events</h5>
+        {% if user.is_organizer or user.is_admin_role %}
+        <a href="{% url 'events:event_create' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Create Event
+        </a>
+        {% endif %}
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by event title or location...">
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                {% for code, label in status_choices %}
+                    <option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Search</button>
+            <a href="{% url 'events:event_list' %}" class="btn btn-outline-navy">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-4">
+    {% for event in events %}
+    <div class="col-md-6 col-xl-4">
+        <div class="vc-card vc-card-hover p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-sky-soft text-primary">{{ event.shift_count }} Shifts</span>
+                <span class="badge {% if event.status == 'ACTIVE' %}bg-success-soft text-success{% elif event.status == 'UPCOMING' %}bg-navy-soft text-primary{% else %}bg-secondary{% endif %}">
+                    {{ event.get_status_display }}
+                </span>
+            </div>
+            <h5 class="fw-bold mb-1">{{ event.title }}</h5>
+            <p class="small text-muted mb-3">{{ event.description|truncatewords:20 }}</p>
+            <div class="small text-secondary mb-3">
+                <div><i class="bi bi-geo-alt me-2 text-primary"></i>{{ event.location }}</div>
+                <div><i class="bi bi-calendar-range me-2 text-primary"></i>{{ event.start_date|date:"M d" }} – {{ event.end_date|date:"M d, Y" }}</div>
+                <div><i class="bi bi-person me-2 text-primary"></i>Organizer: {{ event.organizer.get_full_name|default:event.organizer.username }}</div>
+            </div>
+            <div class="mt-auto">
+                <a href="{% url 'events:event_detail' event.pk %}" class="btn btn-sm btn-outline-navy w-100">View Event & Shifts</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="vc-card p-5 text-center text-muted">No events found.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

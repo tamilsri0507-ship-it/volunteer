@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Zone{% else %}Create Zone{% endif %} | VolunteerConnect{% endblock %}
+{% block page_heading %}{% if is_edit %}Edit Zone{% else %}Create Zone{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="vc-card p-4">
+            <h5 class="fw-bold mb-3">{% if is_edit %}Update Zone & Lead Assignment{% else %}New Operational Zone{% endif %}</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Zone Name *</label>
+                    {{ form.name }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Zone Code *</label>
+                    {{ form.code }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Location Description *</label>
+                    {{ form.location_description }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Assigned Zone Lead</label>
+                    {{ form.lead }}
+                </div>
+                <div class="form-check form-switch mb-4">
+                    {{ form.is_active }}
+                    <label class="form-check-label small fw-semibold">Zone Active</label>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">Save Zone</button>
+                    <a href="{% url 'events:zone_list' %}" class="btn btn-outline-navy">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

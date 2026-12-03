@@ -1,0 +1,60 @@
+{% with current=request.resolver_match.url_name ns=request.resolver_match.namespace %}
+<nav class="nav flex-column">
+    <a class="nav-link {% if ns == 'volunteers' and current == 'dashboard' %}active{% endif %}" href="{% url 'volunteers:dashboard' %}">
+        <i class="bi bi-house-door-fill"></i> Overview
+    </a>
+    <a class="nav-link {% if ns == 'shifts' and current == 'shift_list' %}active{% endif %}" href="{% url 'shifts:shift_list' %}">
+        <i class="bi bi-calendar2-week"></i> Explore Shifts
+    </a>
+    <a class="nav-link {% if ns == 'shifts' and current == 'my_shifts' %}active{% endif %}" href="{% url 'shifts:my_shifts' %}">
+        <i class="bi bi-calendar2-check"></i> My Shifts
+    </a>
+    <a class="nav-link {% if ns == 'attendance' and current == 'my_attendance' %}active{% endif %}" href="{% url 'attendance:my_attendance' %}">
+        <i class="bi bi-bar-chart-line"></i> Attendance
+    </a>
+    <a class="nav-link {% if ns == 'notifications' and current == 'announcements' %}active{% endif %}" href="{% url 'notifications:announcements' %}">
+        <i class="bi bi-megaphone"></i> Announcements
+    </a>
+    <a class="nav-link {% if ns == 'volunteers' and current == 'profile' %}active{% endif %}" href="{% url 'volunteers:profile' %}">
+        <i class="bi bi-person"></i> Profile
+    </a>
+
+    {% if user.is_organizer or user.is_zone_lead or user.is_admin_role %}
+    <div class="vc-sidebar-section">Operations</div>
+        <a class="nav-link {% if ns == 'events' and current == 'event_list' %}active{% endif %}" href="{% url 'events:event_list' %}">
+            <i class="bi bi-stars"></i> Events
+        </a>
+        {% if user.is_organizer or user.is_admin_role %}
+        <a class="nav-link {% if ns == 'events' and current == 'event_create' %}active{% endif %}" href="{% url 'events:event_create' %}">
+            <i class="bi bi-plus-circle"></i> Create Event
+        </a>
+        <a class="nav-link {% if ns == 'shifts' and current == 'shift_create' %}active{% endif %}" href="{% url 'shifts:shift_create' %}">
+            <i class="bi bi-clock-history"></i> Create Shift
+        </a>
+        {% endif %}
+        <a class="nav-link {% if ns == 'events' and current == 'zone_list' %}active{% endif %}" href="{% url 'events:zone_list' %}">
+            <i class="bi bi-geo-alt"></i> Zones
+        </a>
+        <a class="nav-link {% if ns == 'attendance' and current == 'manage' %}active{% endif %}" href="{% url 'attendance:manage' %}">
+            <i class="bi bi-clipboard2-check"></i> Manage Attendance
+        </a>
+        <a class="nav-link {% if ns == 'notifications' and current == 'audit_log' %}active{% endif %}" href="{% url 'notifications:audit_log' %}">
+            <i class="bi bi-journal-text"></i> Audit History
+        </a>
+    {% endif %}
+
+    {% if user.is_admin_role %}
+    <div class="vc-sidebar-section">Administration</div>
+    <a class="nav-link {% if ns == 'volunteers' and current == 'user_management' %}active{% endif %}" href="{% url 'volunteers:user_management' %}">
+        <i class="bi bi-people"></i> Users & Roles
+    </a>
+    {% endif %}
+
+    <form method="post" action="{% url 'volunteers:logout' %}" class="mt-2">
+        {% csrf_token %}
+        <button type="submit" class="nav-link w-100 border-0 bg-transparent text-start">
+            <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+    </form>
+</nav>
+{% endwith %}

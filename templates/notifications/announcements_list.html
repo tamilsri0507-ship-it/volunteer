@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Announcements | VolunteerConnect{% endblock %}
+{% block page_heading %}Announcements{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <p class="text-muted mb-0">Official updates from event organizers and platform administrators.</p>
+    {% if user.is_organizer or user.is_admin_role %}
+    <a href="{% url 'notifications:announcement_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-megaphone me-1"></i>Publish Announcement</a>
+    {% endif %}
+</div>
+
+<div class="row g-3">
+    {% for ann in announcements %}
+    <div class="col-12">
+        <div class="vc-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge {% if ann.priority == 'URGENT' %}bg-danger{% elif ann.priority == 'IMPORTANT' %}bg-warning text-dark{% else %}bg-sky-soft text-primary{% endif %}">
+                        {{ ann.get_priority_display }}
+                    </span>
+                    {% if ann.event %}<span class="badge bg-navy-soft text-primary">{{ ann.event.title }}</span>{% endif %}
+                    {% if ann.zone %}<span class="badge bg-light text-dark border">{{ ann.zone.name }}</span>{% endif %}
+                </div>
+                <small class="text-muted">{{ ann.created_at|date:"M d, Y H:i" }}</small>
+            </div>
+            <h5 class="fw-bold mb-2">{{ ann.title }}</h5>
+            <p class="text-secondary mb-2">{{ ann.message }}</p>
+            <small class="text-muted">Posted by {{ ann.created_by.get_full_name|default:ann.created_by.username }}</small>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="vc-card p-5 text-center text-muted">No announcements published yet.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

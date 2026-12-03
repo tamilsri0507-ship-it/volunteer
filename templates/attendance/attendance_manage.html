@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Attendance | VolunteerConnect{% endblock %}
+{% block page_heading %}Manage Shift Attendance{% endblock %}
+
+{% block content %}
+<div class="vc-card p-4 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-8">
+            <label class="form-label small fw-semibold">Select Shift</label>
+            <select name="shift" class="form-select" onchange="this.form.submit()">
+                {% for s in shifts %}
+                    <option value="{{ s.id }}" {% if selected_shift and selected_shift.id == s.id %}selected{% endif %}>
+                        {{ s.date|date:"M d, Y" }} | {{ s.title }} — {{ s.zone.name }} ({{ s.event.title }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary w-100">Load Roster</button>
+        </div>
+    </form>
+</div>
+
+{% if selected_shift %}
+<div class="vc-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">{{ selected_shift.title }}</h5>
+            <small class="text-muted">{{ selected_shift.event.title }} • {{ selected_shift.zone.name }} • {{ selected_shift.date|date:"M d, Y" }} ({{ selected_shift.start_time|time:"H:i" }}–{{ selected_shift.end_time|time:"H:i" }})</small>
+        </div>
+        <span class="badge bg-sky-soft text-primary">{{ signups|length }} Registered</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Volunteer</th>
+                    <th>Status</th>
+                    <th>Hours</th>
+                    <th>Remarks</th>
+                    <th class="text-end">Save</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for signup in signups %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ signup.volunteer }}</div>
+                        <small class="text-muted">{{ signup.volunteer.skills|default:"General Volunteer" }}</small>
+                    </td>
+                    <td colspan="4">
+                        <form method="post" action="{% url 'attendance:mark' signup.id %}" class="row g-2 align-items-center">
+                            {% csrf_token %}
+                            <div class="col-md-3">
+                                <select name="status" class="form-select form-select-sm">
+                                    {% for code, label in status_choices %}
+                                        <option value="{{ code }}" {% if signup.attendance.status == code %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" step="0.25" min="0" max="24" name="hours_logged" value="{{ signup.attendance.hours_logged }}" class="form-control form-control-sm" placeholder="Hrs">
+                            </div>
+                            <div class="col-md-5">
+                                <input type="text" name="remarks" value="{{ signup.attendance.remarks }}" class="form-control form-control-sm" placeholder="Optional note...">
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <button type="submit" class="btn btn-sm btn-navy w-100">Update</button>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center py-4 text-muted">No active volunteer signups for this shift.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="vc-card p-5 text-center text-muted">No shifts assigned to your scope yet.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ event.title }} | VolunteerConnect{% endblock %}
+{% block page_heading %}Event Details{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a href="{% url 'events:event_list' %}" class="btn btn-sm btn-outline-navy"><i class="bi bi-arrow-left me-1"></i>All Events</a>
+    {% if can_manage %}
+    <div class="d-flex gap-2">
+        <a href="{% url 'shifts:shift_create' %}?event={{ event.pk }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Shift</a>
+        <a href="{% url 'events:event_update' event.pk %}" class="btn btn-sm btn-navy"><i class="bi bi-pencil me-1"></i>Edit Event</a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="vc-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+        <h3 class="fw-bold mb-0" style="color: var(--vc-navy);">{{ event.title }}</h3>
+        <span class="badge bg-sky-soft text-primary px-3 py-2">{{ event.get_status_display }}</span>
+    </div>
+    <p class="text-secondary mb-3">{{ event.description }}</p>
+    <div class="d-flex flex-wrap gap-4 small text-muted">
+        <span><i class="bi bi-geo-alt me-1 text-primary"></i>{{ event.location }}</span>
+        <span><i class="bi bi-calendar-range me-1 text-primary"></i>{{ event.start_date|date:"M d, Y" }} – {{ event.end_date|date:"M d, Y" }}</span>
+        <span><i class="bi bi-person-badge me-1 text-primary"></i>Organizer: {{ event.organizer.get_full_name|default:event.organizer.username }}</span>
+    </div>
+</div>
+
+<div class="vc-card p-4 mb-4">
+    <h5 class="fw-bold mb-3">Event Shifts ({{ shifts|length }})</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Shift</th>
+                    <th>Zone</th>
+                    <th>Schedule</th>
+                    <th>Slots</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shift in shifts %}
+                <tr>
+                    <td><a href="{% url 'shifts:shift_detail' shift.pk %}" class="fw-semibold text-decoration-none text-dark">{{ shift.title }}</a></td>
+                    <td class="small">{{ shift.zone.name }}</td>
+                    <td class="small">{{ shift.date|date:"M d, Y" }} • {{ shift.start_time|time:"H:i" }}–{{ shift.end_time|time:"H:i" }}</td>
+                    <td class="small fw-semibold">{{ shift.available_slots }} / {{ shift.max_capacity }} open</td>
+                    <td><span class="badge {% if shift.status == 'OPEN' %}bg-success-soft text-success{% elif shift.status == 'FULL' %}bg-danger-soft text-danger{% else %}bg-navy-soft text-dark{% endif %}">{{ shift.get_status_display }}</span></td>
+                    <td class="text-end">
+                        {% if shift.id in registered_shift_ids %}
+                            <span class="badge bg-success-soft text-success">Joined</span>
+                        {% elif shift.status == 'OPEN' and not shift.is_full %}
+                            <form method="post" action="{% url 'shifts:shift_register' shift.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-primary">Register</button>
+                            </form>
+                        {% else %}
+                            <a href="{% url 'shifts:shift_detail' shift.pk %}" class="btn btn-sm btn-outline-navy">View</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No shifts scheduled for this event yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if announcements %}
+<div class="vc-card p-4">
+    <h5 class="fw-bold mb-3">Event Announcements</h5>
+    {% for ann in announcements %}
+    <div class="border-bottom py-2">
+        <div class="fw-semibold small">{{ ann.title }}</div>
+        <div class="small text-muted">{{ ann.message }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

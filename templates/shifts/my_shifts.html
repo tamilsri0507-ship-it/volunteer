@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}My Shifts | VolunteerConnect{% endblock %}
+{% block page_heading %}My Shifts{% endblock %}
+
+{% block content %}
+<div class="vc-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Active Registered Shifts ({{ active_signups|length }})</h5>
+        <a href="{% url 'shifts:shift_list' %}" class="btn btn-sm btn-primary">Find More Shifts</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Shift</th>
+                    <th>Zone</th>
+                    <th>Date & Time</th>
+                    <th>Shift Status</th>
+                    <th>Attendance</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for signup in active_signups %}
+                <tr>
+                    <td>
+                        <a href="{% url 'shifts:shift_detail' signup.shift.pk %}" class="fw-semibold text-decoration-none text-dark">{{ signup.shift.title }}</a>
+                        <div class="small text-muted">{{ signup.shift.event.title }}</div>
+                    </td>
+                    <td class="small">{{ signup.shift.zone.name }}</td>
+                    <td class="small">{{ signup.shift.date|date:"M d, Y" }} • {{ signup.shift.start_time|time:"H:i" }}–{{ signup.shift.end_time|time:"H:i" }}</td>
+                    <td><span class="badge bg-sky-soft text-primary">{{ signup.shift.get_status_display }}</span></td>
+                    <td><span class="badge bg-navy-soft text-dark">{{ signup.attendance.get_status_display|default:"Pending" }}</span></td>
+                    <td class="text-end">
+                        {% if signup.shift.status != 'COMPLETED' %}
+                        <form method="post" action="{% url 'shifts:shift_withdraw' signup.shift.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No active shift registrations.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if history_signups %}
+<div class="vc-card p-4">
+    <h5 class="fw-bold mb-3">Withdrawn / Past History</h5>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Shift</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for signup in history_signups %}
+                <tr>
+                    <td>{{ signup.shift.title }} <small class="text-muted">({{ signup.shift.event.title }})</small></td>
+                    <td class="small">{{ signup.shift.date|date:"M d, Y" }}</td>
+                    <td><span class="badge bg-secondary">{{ signup.get_status_display }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

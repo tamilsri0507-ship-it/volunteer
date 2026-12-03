@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}User & Role Management | VolunteerConnect{% endblock %}
+{% block page_heading %}User & Role Management{% endblock %}
+
+{% block content %}
+<div class="vc-card p-4 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Search Users</label>
+            <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Name, username, or email...">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Filter by Role</label>
+            <select name="role" class="form-select">
+                <option value="">All Roles</option>
+                {% for r in roles %}
+                    <option value="{{ r.code }}" {% if role_filter == r.code %}selected{% endif %}>{{ r.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Filter</button>
+            <a href="{% url 'volunteers:user_management' %}" class="btn btn-outline-navy">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="vc-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-4">User</th>
+                    <th>Email</th>
+                    <th>Current Role</th>
+                    <th>Status</th>
+                    <th class="pe-4">Update Role & Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="fw-semibold">{{ u.get_full_name|default:u.username }}</div>
+                        <small class="text-muted">@{{ u.username }}</small>
+                    </td>
+                    <td class="small">{{ u.email|default:"—" }}</td>
+                    <td><span class="badge bg-sky-soft text-primary">{{ u.role_display }}</span></td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="badge bg-success-soft text-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-danger-soft text-danger">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="pe-4">
+                        <form method="post" class="d-flex align-items-center gap-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <select name="role" class="form-select form-select-sm" style="width: 150px;">
+                                {% for r in roles %}
+                                    <option value="{{ r.id }}" {% if u.role_id == r.id %}selected{% endif %}>{{ r.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" name="is_active" {% if u.is_active %}checked{% endif %} title="Active">
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-navy">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">No users match your filter.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

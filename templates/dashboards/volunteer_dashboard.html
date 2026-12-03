@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Overview | VolunteerConnect – Live Shift Planner{% endblock %}
+{% block page_heading %}Overview{% endblock %}
+
+{% block content %}
+<div id="dashboard-live-config" data-api-url="{% url 'shifts:live_dashboard_api' %}"></div>
+
+<!-- Hero Banner -->
+<section class="vc-dash-hero mb-4">
+    <div class="row align-items-stretch g-0">
+        <div class="col-lg-6 p-4 p-lg-5 d-flex flex-column justify-content-center position-relative" style="z-index: 2;">
+            <h2 class="display-6 fw-bold mb-2" style="color: var(--vc-sidebar);">
+                Make a Difference,<br>
+                <span style="color: var(--vc-primary);">One Shift</span> at a Time.
+            </h2>
+            <p class="text-secondary mb-4" style="max-width: 470px;">
+                <strong>VolunteerConnect</strong> helps you find and manage volunteer shifts for a better community.
+            </p>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <a href="{% url 'shifts:shift_list' %}" class="btn btn-navy rounded-pill px-4 py-2">
+                    <i class="bi bi-rocket-takeoff-fill me-2" style="color: var(--vc-accent);"></i>Get Started <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+                <a href="{% url 'shifts:shift_list' %}" class="btn btn-outline-navy rounded-pill px-4 py-2">
+                    <i class="bi bi-calendar2-week me-2"></i>Explore Shifts
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="vc-dash-hero-visual">
+                <img src="{% static 'images/hero-volunteers-banner.jpg' %}"
+                     alt="Five volunteers standing together with arms around each other's shoulders in dark purple VOLUNTEER shirts"
+                     class="vc-dash-hero-img">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Four Statistics Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'shifts:shift_list' %}" class="vc-stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vc-icon-box bg-purple-soft"><i class="bi bi-calendar2-event-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-medium">Available Shifts</div>
+                    <div class="fs-3 fw-bold lh-1 mt-1" id="dash-open-shifts">{{ total_available_shifts }}</div>
+                </div>
+            </div>
+            <i class="bi bi-arrow-right text-primary fs-5"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'shifts:my_shifts' %}" class="vc-stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vc-icon-box bg-success-soft"><i class="bi bi-people-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-medium">Registered Shifts</div>
+                    <div class="fs-3 fw-bold lh-1 mt-1" id="dash-my-registered">{{ my_registered_count }}</div>
+                </div>
+            </div>
+            <i class="bi bi-arrow-right text-success fs-5"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'shifts:my_shifts' %}" class="vc-stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vc-icon-box bg-lavender-soft"><i class="bi bi-clock-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-medium">Upcoming Shifts</div>
+                    <div class="fs-3 fw-bold lh-1 mt-1" id="dash-upcoming-shifts">{{ upcoming_shifts_count }}</div>
+                </div>
+            </div>
+            <i class="bi bi-arrow-right fs-5" style="color: var(--vc-secondary);"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'attendance:my_attendance' %}" class="vc-stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vc-icon-box bg-pink-soft"><i class="bi bi-check-circle-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-medium">Completed Shifts</div>
+                    <div class="fs-3 fw-bold lh-1 mt-1">{{ completed_shifts_count }}</div>
+                </div>
+            </div>
+            <i class="bi bi-arrow-right fs-5" style="color: var(--vc-accent);"></i>
+        </a>
+    </div>
+</div>
+
+<!-- Middle Row: Upcoming Shifts (with images) + Recent Activity Timeline -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="vc-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-calendar2-week me-2 text-primary"></i>Upcoming Shifts</h5>
+                <a href="{% url 'shifts:shift_list' %}" class="small fw-semibold text-decoration-none text-primary">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+            <div class="d-grid gap-3">
+                {% for shift in dashboard_shifts %}
+                <div class="vc-shift-row d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+                    {% if 'Green' in shift.event.title or 'Eco' in shift.event.title or 'Tree' in shift.title %}
+                        <img src="{% static 'images/shift-eco.svg' %}" alt="{{ shift.title }}" class="vc-shift-thumb">
+                    {% elif 'Health' in shift.event.title or 'Medical' in shift.zone.name or 'Donor' in shift.title %}
+                        <img src="{% static 'images/shift-health.svg' %}" alt="{{ shift.title }}" class="vc-shift-thumb">
+                    {% else %}
+                        <img src="{% static 'images/shift-community.svg' %}" alt="{{ shift.title }}" class="vc-shift-thumb">
+                    {% endif %}
+
+                    <div class="flex-grow-1 min-w-0">
+                        <a href="{% url 'shifts:shift_detail' shift.pk %}" class="fw-bold text-decoration-none text-dark d-block text-truncate">{{ shift.title }}</a>
+                        <div class="small text-muted mt-1">
+                            <i class="bi bi-calendar3 me-1 text-primary"></i>{{ shift.date|date:"D, M d, Y" }} • {{ shift.start_time|time:"g:i A" }} – {{ shift.end_time|time:"g:i A" }}
+                        </div>
+                        <div class="small text-muted">
+                            <i class="bi bi-geo-alt me-1 text-accent"></i>{{ shift.event.location }}, {{ shift.zone.name }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-sm-column align-items-center align-items-sm-end gap-2 flex-shrink-0">
+                        {% if shift.is_full %}
+                            <span class="badge rounded-pill bg-danger-soft text-danger px-3 py-1">● Full</span>
+                        {% else %}
+                            <span class="badge rounded-pill bg-success-soft text-success px-3 py-1">● Open ({{ shift.available_slots }})</span>
+                        {% endif %}
+
+                        {% if shift.id in registered_shift_ids %}
+                            <form method="post" action="{% url 'shifts:shift_withdraw' shift.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger px-3">Withdraw</button>
+                            </form>
+                        {% elif shift.status == 'OPEN' and not shift.is_full %}
+                            <form method="post" action="{% url 'shifts:shift_register' shift.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-primary px-3">Register</button>
+                            </form>
+                        {% else %}
+                            <a href="{% url 'shifts:shift_detail' shift.pk %}" class="btn btn-sm btn-outline-navy px-3">Details</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-calendar-plus fs-2 d-block mb-2"></i>
+                    No upcoming shifts published right now.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="vc-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-lightning-charge-fill me-2 text-primary"></i>Recent Activity</h5>
+                <a href="{% url 'notifications:list' %}" class="small fw-semibold text-decoration-none text-primary">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+            {% if recent_activities %}
+            <div class="vc-timeline mt-3">
+                {% for act in recent_activities %}
+                <div class="vc-timeline-item">
+                    <span class="vc-timeline-dot {% if act.notification_type == 'ATTENDANCE' %}vc-dot-success{% elif act.notification_type == 'ANNOUNCEMENT' %}vc-dot-accent{% else %}vc-dot-primary{% endif %}"></span>
+                    <div class="fw-semibold small text-dark">{{ act.title }}</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">{{ act.created_at|timesince }} ago</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-muted small">
+                No activity recorded yet. Register for a shift to get started!
+            </div>
+            {% endif %}
+
+            <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center small text-muted">
+                <span>Live Sync</span>
+                <span>Updated <strong id="dash-last-updated">{% now "H:i:s" %}</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row: Announcements + Volunteer Progress Tracker -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="vc-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-megaphone-fill me-2 text-primary"></i>Announcements</h5>
+                <a href="{% url 'notifications:announcements' %}" class="small fw-semibold text-decoration-none text-primary">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="d-grid gap-3">
+                {% for ann in recent_announcements %}
+                <div class="d-flex justify-content-between align-items-start gap-3 pb-3 {% if not forloop.last %}border-bottom{% endif %}">
+                    <div class="d-flex align-items-start gap-3">
+                        {% if ann.priority == 'URGENT' %}
+                            <span class="badge rounded-pill px-2 py-1 mt-1" style="background: var(--vc-accent); color: #fff;">URGENT</span>
+                        {% elif ann.priority == 'IMPORTANT' %}
+                            <span class="badge rounded-pill px-2 py-1 mt-1" style="background: var(--vc-primary); color: #fff;">NEW</span>
+                        {% else %}
+                            <span class="vc-icon-box bg-purple-soft mt-1" style="width: 30px; height: 30px; font-size: 0.85rem; border-radius: 50%;"><i class="bi bi-info-lg"></i></span>
+                        {% endif %}
+                        <div>
+                            <div class="fw-bold small text-dark">{{ ann.title }}</div>
+                            <div class="small text-muted">{{ ann.message|truncatewords:18 }}</div>
+                        </div>
+                    </div>
+                    <small class="text-muted text-nowrap">{{ ann.created_at|date:"M d" }}</small>
+                </div>
+                {% empty %}
+                <p class="text-muted small mb-0">No announcements posted yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="vc-card p-4 h-100 position-relative overflow-hidden">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-trophy-fill me-2" style="color: #F59E0B;"></i>Your Volunteer Progress</h5>
+                <span class="badge bg-purple-soft text-primary px-3 py-2 rounded-pill">This Month</span>
+            </div>
+
+            <div class="d-flex align-items-center gap-4 my-3">
+                <div class="vc-progress-ring" data-pct="{{ progress_percentage }}">
+                    <div class="vc-progress-ring-inner">{{ progress_percentage }}%</div>
+                </div>
+                <div>
+                    <div class="fs-4 fw-bold" style="color: var(--vc-sidebar);">
+                        {{ total_hours }} / {{ monthly_goal_hours }} Hours
+                    </div>
+                    <p class="small text-muted mb-2">Keep going! You're making an impact!</p>
+                    <a href="{% url 'attendance:my_attendance' %}" class="btn btn-sm btn-outline-navy rounded-pill px-3">View Hours Log</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

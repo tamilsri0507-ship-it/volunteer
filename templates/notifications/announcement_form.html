@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Publish Announcement | VolunteerConnect{% endblock %}
+{% block page_heading %}Publish Announcement{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="vc-card p-4">
+            <h5 class="fw-bold mb-3">Broadcast Update</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Title *</label>
+                    {{ form.title }}
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Priority *</label>
+                        {{ form.priority }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Event (Optional)</label>
+                        {{ form.event }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Zone (Optional)</label>
+                        {{ form.zone }}
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold">Message *</label>
+                    {{ form.message }}
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">Publish & Notify</button>
+                    <a href="{% url 'notifications:announcements' %}" class="btn btn-outline-navy">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

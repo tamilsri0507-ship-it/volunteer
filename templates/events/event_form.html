@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Event{% else %}Create Event{% endif %} | VolunteerConnect{% endblock %}
+{% block page_heading %}{% if is_edit %}Edit Event{% else %}Create New Event{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="vc-card p-4">
+            <h5 class="fw-bold mb-3">{% if is_edit %}Update Event Information{% else %}Create Volunteering Event{% endif %}</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Event Title *</label>
+                        {{ form.title }}
+                        {% for err in form.title.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Location *</label>
+                        {{ form.location }}
+                        {% for err in form.location.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Start Date *</label>
+                        {{ form.start_date }}
+                        {% for err in form.start_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">End Date *</label>
+                        {{ form.end_date }}
+                        {% for err in form.end_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Status *</label>
+                        {{ form.status }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Description *</label>
+                        {{ form.description }}
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary px-4">{% if is_edit %}Save Changes{% else %}Create Event{% endif %}</button>
+                    <a href="{% url 'events:event_list' %}" class="btn btn-outline-navy">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

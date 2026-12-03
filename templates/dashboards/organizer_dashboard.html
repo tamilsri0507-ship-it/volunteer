@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Organizer Dashboard | VolunteerConnect{% endblock %}
+{% block page_heading %}Organizer Dashboard{% endblock %}
+
+{% block content %}
+<div id="dashboard-live-config" data-api-url="{% url 'shifts:live_dashboard_api' %}"></div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <small class="text-muted">Updated <span id="dash-last-updated">{% now "H:i:s" %}</span></small>
+        <h4 class="fw-bold mb-0">Event & Shift Operations</h4>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'events:event_create' %}" class="btn btn-navy"><i class="bi bi-plus-lg me-1"></i>New Event</a>
+        <a href="{% url 'shifts:shift_create' %}" class="btn btn-primary"><i class="bi bi-clock-history me-1"></i>New Shift</a>
+        <a href="{% url 'notifications:announcement_create' %}" class="btn btn-outline-navy"><i class="bi bi-megaphone me-1"></i>Publish Announcement</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card d-flex align-items-center gap-3">
+            <div class="vc-icon-box bg-navy-soft"><i class="bi bi-calendar2-week"></i></div>
+            <div>
+                <div class="fs-4 fw-bold">{{ total_events }}</div>
+                <div class="small text-muted">Managed Events</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card d-flex align-items-center gap-3">
+            <div class="vc-icon-box bg-sky-soft"><i class="bi bi-layers"></i></div>
+            <div>
+                <div class="fs-4 fw-bold">{{ total_shifts }}</div>
+                <div class="small text-muted">Total Shifts</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card d-flex align-items-center gap-3">
+            <div class="vc-icon-box bg-success-soft"><i class="bi bi-door-open"></i></div>
+            <div>
+                <div class="fs-4 fw-bold">{{ open_shifts }}</div>
+                <div class="small text-muted">Open Shifts</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card d-flex align-items-center gap-3">
+            <div class="vc-icon-box bg-warning-soft"><i class="bi bi-people"></i></div>
+            <div>
+                <div class="fs-4 fw-bold">{{ active_signups_count }}</div>
+                <div class="small text-muted">Registered Volunteers</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if full_or_near_shifts %}
+<div class="alert alert-info border-0 shadow-sm d-flex align-items-center gap-2 mb-4">
+    <i class="bi bi-info-circle-fill fs-5"></i>
+    <div>
+        <strong>Capacity Alert:</strong> {{ full_or_near_shifts|length }} shift(s) are currently full or almost full.
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="vc-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Managed Shifts & Live Capacity</h5>
+                <a href="{% url 'shifts:shift_list' %}" class="small fw-semibold text-decoration-none">Open Shift Planner</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Shift</th>
+                            <th>Zone</th>
+                            <th>Schedule</th>
+                            <th>Capacity</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for shift in managed_shifts %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'shifts:shift_detail' shift.pk %}" class="fw-semibold text-decoration-none text-dark">{{ shift.title }}</a>
+                                <div class="small text-muted">{{ shift.event.title }}</div>
+                            </td>
+                            <td class="small">{{ shift.zone.name }}</td>
+                            <td class="small">
+                                {{ shift.date|date:"M d" }}<br>
+                                <span class="text-muted">{{ shift.start_time|time:"H:i" }}–{{ shift.end_time|time:"H:i" }}</span>
+                            </td>
+                            <td style="min-width: 130px;">
+                                <div class="small fw-semibold mb-1">{{ shift.registered_count }}/{{ shift.max_capacity }} filled</div>
+                                <div class="progress">
+                                    <div class="progress-bar {% if shift.is_full %}bg-danger{% elif shift.is_almost_full %}bg-warning{% else %}bg-primary{% endif %}" data-width="{{ shift.capacity_percentage }}"></div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge {% if shift.status == 'OPEN' %}bg-success-soft text-success{% elif shift.status == 'FULL' %}bg-danger-soft text-danger{% else %}bg-navy-soft text-dark{% endif %}">
+                                    {{ shift.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'shifts:shift_update' shift.pk %}" class="btn btn-sm btn-outline-navy">Edit</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted">No shifts created yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="vc-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">My Events</h5>
+                <a href="{% url 'events:event_list' %}" class="small text-decoration-none">All events</a>
+            </div>
+            {% for ev in my_events %}
+            <div class="border-bottom py-2">
+                <a href="{% url 'events:event_detail' ev.pk %}" class="fw-semibold text-decoration-none text-dark">{{ ev.title }}</a>
+                <div class="small text-muted">{{ ev.start_date|date:"M d" }} – {{ ev.end_date|date:"M d, Y" }} • {{ ev.location }}</div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No events yet. Create your first event!</p>
+            {% endfor %}
+        </div>
+
+        <div class="vc-card p-4">
+            <h5 class="fw-bold mb-3">Recent Announcements</h5>
+            {% for ann in recent_announcements %}
+            <div class="mb-3 pb-2 border-bottom">
+                <div class="fw-semibold small">{{ ann.title }}</div>
+                <div class="small text-muted">{{ ann.message|truncatewords:16 }}</div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No announcements yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

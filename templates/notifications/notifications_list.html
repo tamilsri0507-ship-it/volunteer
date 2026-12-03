@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Notifications | VolunteerConnect{% endblock %}
+{% block page_heading %}Notifications Center{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="btn-group">
+        <a href="{% url 'notifications:list' %}" class="btn btn-sm {% if not only_unread %}btn-navy{% else %}btn-outline-navy{% endif %}">All</a>
+        <a href="{% url 'notifications:list' %}?filter=unread" class="btn btn-sm {% if only_unread %}btn-navy{% else %}btn-outline-navy{% endif %}">Unread Only</a>
+    </div>
+    <form method="post" action="{% url 'notifications:mark_all_read' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-navy"><i class="bi bi-check2-all me-1"></i>Mark All Read</button>
+    </form>
+</div>
+
+<div class="vc-card p-0 overflow-hidden">
+    <div class="list-group list-group-flush">
+        {% for item in notifications %}
+        <div class="list-group-item p-3 d-flex flex-wrap justify-content-between align-items-start gap-3 {% if not item.is_read %}bg-light{% endif %}">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge bg-sky-soft text-primary">{{ item.get_notification_type_display }}</span>
+                    {% if not item.is_read %}<span class="badge bg-danger">New</span>{% endif %}
+                    <small class="text-muted">{{ item.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+                <div class="fw-bold">{{ item.title }}</div>
+                <p class="small text-muted mb-0">{{ item.message }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                {% if item.link %}
+                <a href="{{ item.link }}" class="btn btn-sm btn-outline-navy">Open</a>
+                {% endif %}
+                {% if not item.is_read %}
+                <form method="post" action="{% url 'notifications:mark_read' item.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-primary">Mark Read</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="p-5 text-center text-muted">No notifications to display.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
