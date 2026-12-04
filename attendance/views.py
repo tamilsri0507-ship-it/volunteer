@@ -2,6 +2,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -10,13 +11,20 @@ from django.views.decorators.http import require_POST
 from notifications.models import Notification
 from notifications.services import log_audit, notify_user
 from shifts.models import Shift, Signup
+from volunteers.gamification import sync_volunteer_rewards
 from volunteers.permissions import (
     can_manage_zone_attendance,
     ensure_volunteer_profile,
     zone_lead_or_above_required,
 )
 
-from .models import Attendance
+from .certificates import (
+    build_certificate_pdf_bytes,
+    issue_certificate_if_eligible,
+    issue_eligible_certificates_for_volunteer,
+)
+from .models import Attendance, Certificate
+from .reports import generate_attendance_csv, generate_summary_pdf_bytes
 
 
 @login_required
@@ -143,6 +151,9 @@ def mark_attendance_view(request, signup_id):
     attendance.marked_by = request.user
     attendance.save()
 
+    issue_certificate_if_eligible(signup.volunteer, shift.event, actor=request.user)
+    sync_volunteer_rewards(signup.volunteer, notify=True)
+
     log_audit(
         user=request.user,
         action='ATTENDANCE_UPDATED',
@@ -169,3 +180,97 @@ def mark_attendance_view(request, signup_id):
         f'Attendance saved for {signup.volunteer} ({attendance.get_status_display()}).',
     )
     return redirect(f'{reverse("attendance:manage")}?shift={shift.id}')
+
+
+@login_required
+def certificates_list_view(request):
+    """Display and auto-sync completion certificates for the authenticated volunteer."""
+    volunteer = ensure_volunteer_profile(request.user)
+    issue_eligible_certificates_for_volunteer(volunteer)
+    certificates = (
+        Certificate.objects.filter(volunteer=volunteer)
+        .select_related('event', 'event__organizer')
+        .order_by('-issued_at')
+    )
+    return render(
+        request,
+        'attendance/certificates_list.html',
+        {
+            'certificates': certificates,
+            'volunteer': volunteer,
+        },
+    )
+
+
+@login_required
+def certificate_download_view(request, pk):
+    """Stream a generated PDF completion certificate to authorized recipients."""
+    certificate = get_object_or_404(
+        Certificate.objects.select_related('volunteer__user', 'event', 'event__organizer'),
+        pk=pk,
+    )
+    is_owner = certificate.volunteer.user_id == request.user.id
+    is_event_organizer = request.user.is_organizer and certificate.event.organizer_id == request.user.id
+    if not (is_owner or request.user.is_admin_role or is_event_organizer):
+        messages.error(request, 'You do not have permission to download this certificate.')
+        return redirect('attendance:certificates')
+
+    pdf_bytes = build_certificate_pdf_bytes(certificate)
+    log_audit(
+        user=request.user,
+        action='CERTIFICATE_DOWNLOADED',
+        target_model='Certificate',
+        target_id=certificate.id,
+        details=f'Downloaded PDF certificate {certificate.certificate_code}',
+    )
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = (
+        f'attachment; filename="VolunteerConnect-Certificate-{certificate.certificate_code}.pdf"'
+    )
+    return response
+
+
+@zone_lead_or_above_required
+def attendance_report_csv_view(request):
+    """Export attendance and hours records as a downloadable CSV report."""
+    csv_data = generate_attendance_csv()
+    log_audit(
+        user=request.user,
+        action='REPORT_CSV_EXPORTED',
+        target_model='Attendance',
+        details=f'{request.user.username} exported attendance CSV report',
+    )
+    response = HttpResponse(csv_data, content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="volunteerconnect-attendance-report.csv"'
+    return response
+
+
+@zone_lead_or_above_required
+def attendance_report_pdf_view(request):
+    """Export executive platform analytics & attendance summary PDF report."""
+    from events.models import Event
+    from volunteers.models import User, UserRole
+
+    total_hours = Attendance.objects.filter(
+        status__in=[Attendance.PRESENT, Attendance.COMPLETED, Attendance.LATE]
+    ).aggregate(total=Sum('hours_logged'))['total'] or Decimal('0.00')
+
+    summary = {
+        'generated_at': timezone.localtime().strftime('%Y-%m-%d %H:%M'),
+        'total_volunteers': User.objects.filter(role__code=UserRole.VOLUNTEER).count(),
+        'total_events': Event.objects.count(),
+        'total_shifts': Shift.objects.count(),
+        'active_registrations': Signup.objects.filter(status=Signup.REGISTERED).count(),
+        'total_hours': total_hours,
+        'certificates_count': Certificate.objects.count(),
+    }
+    pdf_bytes = generate_summary_pdf_bytes(summary)
+    log_audit(
+        user=request.user,
+        action='REPORT_PDF_EXPORTED',
+        target_model='Attendance',
+        details=f'{request.user.username} exported executive PDF report',
+    )
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="volunteerconnect-summary-report.pdf"'
+    return response

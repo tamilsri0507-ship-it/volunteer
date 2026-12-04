@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Location Event Finder | VolunteerConnect{% endblock %}
+{% block page_heading %}Location-Based Event Finder{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+{{ map_events|json_script:"event-map-data" }}
+
+<div class="vc-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1"><i class="bi bi-geo-alt-fill me-2 text-primary"></i>Find Nearby Volunteering Opportunities</h5>
+            <p class="small text-muted mb-0">Explore events on the interactive map, filter by city, or detect events closest to your location.</p>
+        </div>
+        <button type="button" id="find-nearby-btn" class="btn btn-primary btn-sm">
+            <i class="bi bi-crosshair me-1"></i>Use My Location
+        </button>
+    </div>
+
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Search Event or Venue</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search park, community center, title...">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">City / Area</label>
+            <select name="city" class="form-select">
+                <option value="">All Cities</option>
+                {% for c in cities %}
+                    <option value="{{ c }}" {% if city == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-navy w-100">Filter Map</button>
+            <a href="{% url 'events:event_map' %}" class="btn btn-outline-navy">Reset</a>
+        </div>
+    </form>
+    <div id="geo-status" class="small text-muted mt-2"></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="vc-card p-2 overflow-hidden">
+            <div id="events-leaflet-map" class="rounded-4" style="height: 440px; width: 100%;"></div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="vc-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Matching Events ({{ events|length }})</h5>
+            <div id="nearby-events-list" class="d-grid gap-3" style="max-height: 390px; overflow-y: auto;">
+                {% for ev in events %}
+                <div class="border rounded-3 p-3" data-event-id="{{ ev.id }}">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <a href="{% url 'events:event_detail' ev.pk %}" class="fw-bold text-decoration-none text-dark">{{ ev.title }}</a>
+                        <span class="badge bg-purple-soft text-primary">{{ ev.open_shift_count }} open</span>
+                    </div>
+                    <div class="small text-muted mt-1"><i class="bi bi-geo-alt me-1 text-primary"></i>{{ ev.location }}{% if ev.city %}, {{ ev.city }}{% endif %}</div>
+                    <div class="small text-muted"><i class="bi bi-calendar3 me-1 text-primary"></i>{{ ev.start_date|date:"M d" }} – {{ ev.end_date|date:"M d, Y" }}</div>
+                    <div class="small text-success fw-semibold mt-1 js-distance-label"></div>
+                </div>
+                {% empty %}
+                <p class="text-muted small mb-0">No matching events found for this location filter.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'js/event_map.js' %}"></script>
+{% endblock %}

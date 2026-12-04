@@ -6,11 +6,29 @@
     <a class="nav-link {% if ns == 'shifts' and current == 'shift_list' %}active{% endif %}" href="{% url 'shifts:shift_list' %}">
         <i class="bi bi-calendar2-week"></i> Explore Shifts
     </a>
+    <a class="nav-link {% if ns == 'events' and current == 'event_map' %}active{% endif %}" href="{% url 'events:event_map' %}">
+        <i class="bi bi-map"></i> Event Map
+    </a>
     <a class="nav-link {% if ns == 'shifts' and current == 'my_shifts' %}active{% endif %}" href="{% url 'shifts:my_shifts' %}">
         <i class="bi bi-calendar2-check"></i> My Shifts
     </a>
     <a class="nav-link {% if ns == 'attendance' and current == 'my_attendance' %}active{% endif %}" href="{% url 'attendance:my_attendance' %}">
         <i class="bi bi-bar-chart-line"></i> Attendance
+    </a>
+    <a class="nav-link {% if ns == 'attendance' and current == 'certificates' %}active{% endif %}" href="{% url 'attendance:certificates' %}">
+        <i class="bi bi-award"></i> Certificates
+    </a>
+    <a class="nav-link {% if ns == 'volunteers' and current == 'impact_analytics' %}active{% endif %}" href="{% url 'volunteers:impact_analytics' %}">
+        <i class="bi bi-graph-up"></i> Impact Analytics
+    </a>
+    <a class="nav-link {% if ns == 'volunteers' and current == 'leaderboard' %}active{% endif %}" href="{% url 'volunteers:leaderboard' %}">
+        <i class="bi bi-trophy"></i> Leaderboard
+    </a>
+    <a class="nav-link {% if ns == 'volunteers' and current == 'assistant_page' %}active{% endif %}" href="{% url 'volunteers:assistant_page' %}">
+        <i class="bi bi-robot"></i> AI Assistant
+    </a>
+    <a class="nav-link {% if ns == 'notifications' and current == 'messages' %}active{% endif %}" href="{% url 'notifications:messages' %}">
+        <i class="bi bi-chat-dots"></i> Messages
     </a>
     <a class="nav-link {% if ns == 'notifications' and current == 'announcements' %}active{% endif %}" href="{% url 'notifications:announcements' %}">
         <i class="bi bi-megaphone"></i> Announcements
@@ -30,6 +48,9 @@
         </a>
         <a class="nav-link {% if ns == 'shifts' and current == 'shift_create' %}active{% endif %}" href="{% url 'shifts:shift_create' %}">
             <i class="bi bi-clock-history"></i> Create Shift
+        </a>
+        <a class="nav-link {% if ns == 'shifts' and current == 'registrations_manage' %}active{% endif %}" href="{% url 'shifts:registrations_manage' %}">
+            <i class="bi bi-person-check"></i> Registrations
         </a>
         {% endif %}
         <a class="nav-link {% if ns == 'events' and current == 'zone_list' %}active{% endif %}" href="{% url 'events:zone_list' %}">

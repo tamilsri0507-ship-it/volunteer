@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, UserRole, Volunteer
+from .models import Badge, User, UserRole, Volunteer, VolunteerBadge
 
 
 @admin.register(UserRole)
@@ -20,5 +20,15 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Volunteer)
 class VolunteerAdmin(admin.ModelAdmin):
-    list_display = ('user', 'skills', 'availability', 'joined_at')
+    list_display = ('user', 'points', 'skills', 'availability', 'joined_at')
     search_fields = ('user__username', 'user__first_name', 'user__last_name', 'skills')
+
+
+@admin.register(Badge)
+class BadgeAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'points_required')
+
+
+@admin.register(VolunteerBadge)
+class VolunteerBadgeAdmin(admin.ModelAdmin):
+    list_display = ('volunteer', 'badge', 'earned_at')

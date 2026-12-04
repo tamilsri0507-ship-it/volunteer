@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}My Certificates | VolunteerConnect{% endblock %}
+{% block page_heading %}Volunteer Certificates{% endblock %}
+
+{% block content %}
+<div class="vc-card p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h5 class="fw-bold mb-1"><i class="bi bi-award-fill me-2 text-primary"></i>Earned Completion Certificates</h5>
+        <p class="text-muted small mb-0">Official PDF certificates are automatically generated when your event or shift attendance is completed.</p>
+    </div>
+    <span class="badge bg-purple-soft text-primary px-3 py-2 rounded-pill">
+        {{ certificates|length }} Certificate{{ certificates|length|pluralize }}
+    </span>
+</div>
+
+<div class="row g-4">
+    {% for cert in certificates %}
+    <div class="col-md-6 col-xl-4">
+        <div class="vc-card vc-card-hover p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="vc-icon-box bg-purple-soft"><i class="bi bi-patch-check-fill"></i></div>
+                <span class="badge bg-success-soft text-success">Verified</span>
+            </div>
+            <h5 class="fw-bold mb-1 text-navy">{{ cert.event.title }}</h5>
+            <p class="small text-muted mb-3">{{ cert.organization_name }}</p>
+
+            <div class="small text-secondary mb-3">
+                <div class="mb-1"><i class="bi bi-person-badge me-2 text-primary"></i>{{ cert.volunteer }}</div>
+                <div class="mb-1"><i class="bi bi-calendar-event me-2 text-primary"></i>{{ cert.event.start_date|date:"M d, Y" }}{% if cert.event.end_date != cert.event.start_date %} – {{ cert.event.end_date|date:"M d, Y" }}{% endif %}</div>
+                <div class="mb-1"><i class="bi bi-clock me-2 text-primary"></i>{{ cert.hours_completed }} Verified Hours</div>
+                <div><i class="bi bi-shield-check me-2 text-primary"></i>ID: <code>{{ cert.certificate_code }}</code></div>
+            </div>
+
+            <div class="mt-auto pt-2">
+                <a href="{% url 'attendance:certificate_download' cert.pk %}" class="btn btn-primary w-100">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Download Certificate
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="vc-card p-5 text-center">
+            <i class="bi bi-award fs-1 text-muted d-block mb-2"></i>
+            <h5 class="fw-bold mb-1">No Certificates Earned Yet</h5>
+            <p class="text-muted small mb-3">Complete a volunteer shift or event with verified attendance to unlock your downloadable PDF certificate.</p>
+            <a href="{% url 'shifts:shift_list' %}" class="btn btn-primary">Explore Open Shifts</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

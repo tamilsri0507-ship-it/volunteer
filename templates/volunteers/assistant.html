@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Volunteer Assistant | VolunteerConnect{% endblock %}
+{% block page_heading %}AI Volunteer Assistant{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="vc-card overflow-hidden">
+            <div class="p-4 border-bottom text-white" style="background: linear-gradient(90deg, var(--vc-sidebar) 0%, var(--vc-primary) 100%);">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="vc-icon-box bg-white text-primary"><i class="bi bi-robot"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-0">VolunteerConnect AI Assistant</h5>
+                        <small style="color: #DDD6FE;">Personalized shift recommendations based on your skills, availability, and live schedule</small>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ai-page-messages" class="p-4 bg-light bg-opacity-50" style="min-height: 360px; max-height: 480px; overflow-y: auto;">
+                <div class="vc-chat-msg vc-chat-bot mb-3">
+                    Hi {{ user.first_name|default:user.username }}! Ask me for event recommendations matching your skills, check your volunteer hours & points, or learn how certificates work.
+                </div>
+            </div>
+
+            <div class="p-3 border-top bg-white">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    {% for prompt in suggestions %}
+                    <button type="button" class="btn btn-sm btn-outline-navy rounded-pill js-ai-page-chip">{{ prompt }}</button>
+                    {% endfor %}
+                </div>
+                <form id="ai-page-form" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <input type="text" id="ai-page-input" class="form-control" placeholder="Ask about shifts, skills, hours, attendance, certificates..." required>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-send-fill me-1"></i>Ask
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const messagesEl = document.getElementById('ai-page-messages');
+    const formEl = document.getElementById('ai-page-form');
+    const inputEl = document.getElementById('ai-page-input');
+    const csrfToken = formEl?.querySelector('[name=csrfmiddlewaretoken]')?.value;
+
+    function esc(str) {
+        const div = document.createElement('div');
+        div.textContent = str ?? '';
+        return div.innerHTML;
+    }
+
+    function appendMessage(text, isUser, recs) {
+        const wrap = document.createElement('div');
+        wrap.className = `vc-chat-msg ${isUser ? 'vc-chat-user ms-auto' : 'vc-chat-bot'} mb-3`;
+        let html = `<div>${esc(text)}</div>`;
+        if (recs && recs.length) {
+            html += '<div class="d-grid gap-2 mt-2">';
+            recs.forEach((r) => {
+                html += `<a href="${esc(r.url)}" class="d-block p-2 rounded-3 bg-white border text-decoration-none text-dark small">
+                    <div class="fw-bold text-primary">${esc(r.title)}</div>
+                    <div class="text-muted">${esc(r.event)} • ${esc(r.date)} (${esc(r.time)})</div>
+                    <div class="text-success" style="font-size:0.75rem;">${esc(r.reason)}</div>
+                </a>`;
+            });
+            html += '</div>';
+        }
+        wrap.innerHTML = html;
+        messagesEl.appendChild(wrap);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function sendPrompt(text) {
+        if (!text.trim()) return;
+        appendMessage(text, true);
+        inputEl.value = '';
+        try {
+            const res = await fetch("{% url 'volunteers:assistant_ask' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify({ message: text }),
+            });
+            const data = await res.json();
+            appendMessage(data.reply || 'Here is what I found:', false, data.recommendations || []);
+        } catch (e) {
+            appendMessage('Connection error while contacting the assistant.', false);
+        }
+    }
+
+    formEl?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendPrompt(inputEl.value);
+    });
+
+    document.querySelectorAll('.js-ai-page-chip').forEach((btn) => {
+        btn.addEventListener('click', () => sendPrompt(btn.textContent));
+    });
+})();
+</script>
+{% endblock %}

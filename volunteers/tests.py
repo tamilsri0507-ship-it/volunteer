@@ -105,3 +105,106 @@ class AuthAndPermissionsTests(TestCase):
             ).exists()
         )
         self.assertTrue(AuditLog.objects.filter(action='ATTENDANCE_UPDATED').exists())
+
+
+class AdvancedVolunteerFeaturesTests(TestCase):
+    def setUp(self):
+        self.roles = {r.code: r for r in UserRole.objects.all()}
+        self.organizer = User.objects.create_user(
+            username='adv_org', password='Password123!', role=self.roles[UserRole.ORGANIZER]
+        )
+        self.volunteer = User.objects.create_user(
+            username='adv_vol',
+            first_name='Ari',
+            last_name='K',
+            password='Password123!',
+            role=self.roles[UserRole.VOLUNTEER],
+        )
+        self.volunteer.volunteer_profile.skills = 'First Aid, Registration'
+        self.volunteer.volunteer_profile.save()
+
+        self.zone = Zone.objects.create(name='Medical Tent', code='MEDT', location_description='Center')
+        today = timezone.localdate()
+        self.event = Event.objects.create(
+            title='First Aid Marathon Support',
+            description='Provide hydration and first aid assistance.',
+            location='Civic Park',
+            start_date=today,
+            end_date=today + timedelta(days=3),
+            organizer=self.organizer,
+            status=Event.ACTIVE,
+            people_helped_estimate=120,
+        )
+        self.shift_past = Shift.objects.create(
+            event=self.event,
+            zone=self.zone,
+            title='Check-In & Hydration',
+            date=today,
+            start_time=time(8, 0),
+            end_time=time(11, 0),
+            max_capacity=5,
+            created_by=self.organizer,
+        )
+        self.shift_open = Shift.objects.create(
+            event=self.event,
+            zone=self.zone,
+            title='First Aid Aid-Station',
+            date=today + timedelta(days=1),
+            start_time=time(9, 0),
+            end_time=time(12, 0),
+            max_capacity=4,
+            created_by=self.organizer,
+        )
+        self.client = Client()
+
+    def test_impact_analytics_and_leaderboard_rewards(self):
+        signup, _, _ = register_volunteer_for_shift(
+            self.volunteer.volunteer_profile, self.shift_past.id, self.volunteer
+        )
+        att = Attendance.objects.get(signup=signup)
+        att.status = Attendance.COMPLETED
+        att.hours_logged = 3
+        att.save()
+
+        self.client.login(username='adv_vol', password='Password123!')
+
+        # Impact analytics page renders with KPIs and charts
+        resp_impact = self.client.get(reverse('volunteers:impact_analytics'))
+        self.assertEqual(resp_impact.status_code, 200)
+        self.assertContains(resp_impact, '120')
+        self.assertContains(resp_impact, 'impactEventHoursChart')
+
+        # Leaderboard & badges awarded
+        resp_lb = self.client.get(reverse('volunteers:leaderboard'))
+        self.assertEqual(resp_lb.status_code, 200)
+        self.volunteer.volunteer_profile.refresh_from_db()
+        self.assertGreaterEqual(self.volunteer.volunteer_profile.points, 50)
+        self.assertTrue(
+            self.volunteer.volunteer_profile.earned_badges.filter(badge__code='FIRST_SHIFT').exists()
+        )
+
+    def test_ai_volunteer_assistant_recommendations_and_stats(self):
+        self.client.login(username='adv_vol', password='Password123!')
+
+        resp_page = self.client.get(reverse('volunteers:assistant_page'))
+        self.assertEqual(resp_page.status_code, 200)
+
+        resp_rec = self.client.post(
+            reverse('volunteers:assistant_ask'),
+            data='{"message": "Recommend shifts for my skills"}',
+            content_type='application/json',
+        )
+        self.assertEqual(resp_rec.status_code, 200)
+        data = resp_rec.json()
+        self.assertTrue(data['ok'])
+        self.assertGreaterEqual(len(data['recommendations']), 1)
+        titles = [r['title'] for r in data['recommendations']]
+        self.assertIn('First Aid Aid-Station', titles)
+
+        resp_stats = self.client.post(
+            reverse('volunteers:assistant_ask'),
+            data='{"message": "How many hours and points do I have?"}',
+            content_type='application/json',
+        )
+        self.assertEqual(resp_stats.status_code, 200)
+        self.assertIn('reward point', resp_stats.json()['reply'])

@@ -6,24 +6,40 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <a href="{% url 'events:event_list' %}" class="btn btn-sm btn-outline-navy"><i class="bi bi-arrow-left me-1"></i>All Events</a>
-    {% if can_manage %}
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'notifications:messages' %}?to={{ event.organizer.id }}&event={{ event.pk }}" class="btn btn-sm btn-outline-navy">
+            <i class="bi bi-chat-dots me-1"></i>Message Organizer
+        </a>
+        {% if can_manage %}
+        <form method="post" action="{% url 'events:send_event_reminders' event.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-navy"><i class="bi bi-bell-fill me-1"></i>Send Reminders</button>
+        </form>
         <a href="{% url 'shifts:shift_create' %}?event={{ event.pk }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Shift</a>
         <a href="{% url 'events:event_update' event.pk %}" class="btn btn-sm btn-navy"><i class="bi bi-pencil me-1"></i>Edit Event</a>
+        <a href="{% url 'events:event_delete' event.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</a>
+        {% endif %}
     </div>
-    {% endif %}
 </div>
 
 <div class="vc-card p-4 mb-4">
-    <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-        <h3 class="fw-bold mb-0" style="color: var(--vc-navy);">{{ event.title }}</h3>
-        <span class="badge bg-sky-soft text-primary px-3 py-2">{{ event.get_status_display }}</span>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
+        <h3 class="fw-bold mb-0 text-navy">{{ event.title }}</h3>
+        <div class="d-flex align-items-center gap-2">
+            {% if avg_rating %}
+            <span class="badge bg-warning-soft text-warning px-3 py-2">
+                <i class="bi bi-star-fill me-1"></i>{{ avg_rating }} / 5 ({{ feedbacks|length }})
+            </span>
+            {% endif %}
+            <span class="badge bg-sky-soft text-primary px-3 py-2">{{ event.get_status_display }}</span>
+        </div>
     </div>
     <p class="text-secondary mb-3">{{ event.description }}</p>
     <div class="d-flex flex-wrap gap-4 small text-muted">
-        <span><i class="bi bi-geo-alt me-1 text-primary"></i>{{ event.location }}</span>
+        <span><i class="bi bi-geo-alt me-1 text-primary"></i>{{ event.location }}{% if event.city %}, {{ event.city }}{% endif %}</span>
         <span><i class="bi bi-calendar-range me-1 text-primary"></i>{{ event.start_date|date:"M d, Y" }} – {{ event.end_date|date:"M d, Y" }}</span>
         <span><i class="bi bi-person-badge me-1 text-primary"></i>Organizer: {{ event.organizer.get_full_name|default:event.organizer.username }}</span>
+        <span><i class="bi bi-heart me-1 text-accent"></i>Est. Impact: {{ event.people_helped_estimate }} people helped</span>
     </div>
 </div>
 
@@ -70,8 +86,48 @@
     </div>
 </div>
 
+<div class="row g-4">
+    {% if can_submit_feedback %}
+    <div class="col-lg-5">
+        <div class="vc-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-star-fill me-2 text-warning"></i>{% if user_feedback %}Update Your Rating{% else %}Rate This Event{% endif %}</h5>
+            <form method="post" action="{% url 'events:event_feedback' event.pk %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Star Rating *</label>
+                    {{ feedback_form.rating }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Feedback Comment</label>
+                    {{ feedback_form.comment }}
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Submit Feedback</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="{% if can_submit_feedback %}col-lg-7{% else %}col-12{% endif %}">
+        <div class="vc-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-chat-square-quote me-2 text-primary"></i>Volunteer Feedback ({{ feedbacks|length }})</h5>
+            {% for fb in feedbacks %}
+            <div class="border-bottom py-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold small">{{ fb.volunteer }}</span>
+                    <span class="badge bg-warning-soft text-warning"><i class="bi bi-star-fill me-1"></i>{{ fb.rating }} / 5</span>
+                </div>
+                <p class="small text-secondary mb-1 mt-1">{{ fb.comment|default:"No written comment." }}</p>
+                <small class="text-muted">{{ fb.created_at|date:"M d, Y" }}</small>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No feedback submitted yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
 {% if announcements %}
-<div class="vc-card p-4">
+<div class="vc-card p-4 mt-4">
     <h5 class="fw-bold mb-3">Event Announcements</h5>
     {% for ann in announcements %}
     <div class="border-bottom py-2">

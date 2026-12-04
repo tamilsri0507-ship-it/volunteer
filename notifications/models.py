@@ -57,6 +57,11 @@ class Notification(models.Model):
     CAPACITY_FULL = 'CAPACITY_FULL'
     ATTENDANCE = 'ATTENDANCE'
     ANNOUNCEMENT = 'ANNOUNCEMENT'
+    BADGE_EARNED = 'BADGE_EARNED'
+    EVENT_REMINDER = 'EVENT_REMINDER'
+    APPROVAL_STATUS = 'APPROVAL_STATUS'
+    EVENT_CANCELLED = 'EVENT_CANCELLED'
+    DIRECT_MESSAGE = 'DIRECT_MESSAGE'
 
     TYPE_CHOICES = [
         (NEW_SHIFT, 'New Shift'),
@@ -66,6 +71,11 @@ class Notification(models.Model):
         (CAPACITY_FULL, 'Capacity Full'),
         (ATTENDANCE, 'Attendance Update'),
         (ANNOUNCEMENT, 'Announcement'),
+        (BADGE_EARNED, 'Badge & Reward'),
+        (EVENT_REMINDER, 'Event Reminder'),
+        (APPROVAL_STATUS, 'Registration Status'),
+        (EVENT_CANCELLED, 'Event Cancelled'),
+        (DIRECT_MESSAGE, 'Direct Message'),
     ]
 
     recipient = models.ForeignKey(
@@ -111,3 +121,35 @@ class AuditLog(models.Model):
     def __str__(self):
         actor = self.user.username if self.user else 'System'
         return f'[{self.timestamp:%Y-%m-%d %H:%M}] {actor} - {self.action}'
+
+
+class DirectMessage(models.Model):
+    """Direct communication between volunteers and organizers/leads/admins."""
+
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='sent_direct_messages',
+    )
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='received_direct_messages',
+    )
+    event = models.ForeignKey(
+        'events.Event',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='direct_messages',
+    )
+    subject = models.CharField(max_length=160)
+    body = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.sender.username} -> {self.recipient.username}: {self.subject}'

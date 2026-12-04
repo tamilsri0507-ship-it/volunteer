@@ -10,7 +10,18 @@ class EventForm(forms.ModelForm):
 
     class Meta:
         model = Event
-        fields = ('title', 'description', 'location', 'start_date', 'end_date', 'status')
+        fields = (
+            'title',
+            'description',
+            'location',
+            'city',
+            'latitude',
+            'longitude',
+            'start_date',
+            'end_date',
+            'status',
+            'people_helped_estimate',
+        )
         widgets = {
             'start_date': forms.DateInput(attrs={'type': 'date'}),
             'end_date': forms.DateInput(attrs={'type': 'date'}),

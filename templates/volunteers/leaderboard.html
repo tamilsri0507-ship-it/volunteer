@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Leaderboard & Rewards | VolunteerConnect{% endblock %}
+{% block page_heading %}Leaderboard & Rewards{% endblock %}
+
+{% block content %}
+<!-- My Reward Status Card -->
+<div class="vc-card p-4 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-6">
+            <span class="badge bg-purple-soft text-primary rounded-pill px-3 py-2 mb-2">
+                <i class="bi bi-trophy-fill me-1"></i>{{ my_volunteer.reward_level }}
+            </span>
+            <h3 class="fw-bold mb-1 text-navy">{{ my_volunteer.points }} Reward Points</h3>
+            <p class="small text-muted mb-0">
+                Your Rank: <strong>#{{ my_rank|default:"—" }}</strong> • Earn points by attending shifts (+20), logging hours (+10/hr), and unlocking certificates (+25).
+            </p>
+        </div>
+        <div class="col-lg-6">
+            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                <span>Level Progress ({{ my_volunteer.points }} / {{ my_volunteer.next_level_target }} pts)</span>
+                <span>{{ my_volunteer.level_progress_pct }}%</span>
+            </div>
+            <div class="progress mb-2" style="height: 12px;">
+                <div class="progress-bar bg-primary" data-width="{{ my_volunteer.level_progress_pct }}"></div>
+            </div>
+            <div class="small text-muted">Unlocked {{ earned_badge_ids|length }} of {{ all_badges|length }} achievement badges</div>
+        </div>
+    </div>
+</div>
+
+<!-- Achievement Badges -->
+<div class="vc-card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-award-fill me-2 text-primary"></i>Achievement Badges</h5>
+    <div class="row g-3">
+        {% for badge in all_badges %}
+        {% with unlocked=badge.id|stringformat:'s' %}
+        <div class="col-sm-6 col-lg-4">
+            <div class="border rounded-4 p-3 h-100 d-flex align-items-start gap-3 {% if badge.id not in earned_badge_ids %}opacity-50 bg-light{% endif %}">
+                <div class="vc-icon-box {{ badge.color_class }}">
+                    <i class="bi {{ badge.icon }}"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold small">{{ badge.name }}</span>
+                        {% if badge.id in earned_badge_ids %}
+                            <span class="badge bg-success-soft text-success" style="font-size: 0.68rem;">Earned</span>
+                        {% else %}
+                            <span class="badge bg-secondary" style="font-size: 0.68rem;">Locked</span>
+                        {% endif %}
+                    </div>
+                    <div class="small text-muted mt-1">{{ badge.description }}</div>
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Top Volunteers Leaderboard Table -->
+<div class="vc-card p-0 overflow-hidden">
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-steps me-2 text-primary"></i>Top Volunteers</h5>
+        <span class="small text-muted">Live Rankings</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-4">Rank</th>
+                    <th>Volunteer</th>
+                    <th>Reward Level</th>
+                    <th>Badges</th>
+                    <th>Hours</th>
+                    <th class="pe-4 text-end">Points</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for vol in leaderboard %}
+                <tr class="{% if vol.id == my_volunteer.id %}table-light fw-semibold{% endif %}">
+                    <td class="ps-4">
+                        {% if vol.rank_position == 1 %}
+                            <span class="badge bg-warning text-dark rounded-pill px-3">#1</span>
+                        {% elif vol.rank_position == 2 %}
+                            <span class="badge bg-secondary rounded-pill px-3">#2</span>
+                        {% elif vol.rank_position == 3 %}
+                            <span class="badge bg-pink-soft text-accent rounded-pill px-3">#3</span>
+                        {% else %}
+                            <span class="text-muted fw-semibold">#{{ vol.rank_position }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ vol }}</div>
+                        <small class="text-muted">{{ vol.skills|default:"Community Volunteer" }}</small>
+                    </td>
+                    <td><span class="badge bg-purple-soft text-primary">{{ vol.reward_level }}</span></td>
+                    <td>
+                        {% for award in vol.earned_badges.all %}
+                            <span class="badge {{ award.badge.color_class }} me-1" title="{{ award.badge.name }}">
+                                <i class="bi {{ award.badge.icon }}"></i>
+                            </span>
+                        {% empty %}
+                            <span class="small text-muted">—</span>
+                        {% endfor %}
+                    </td>
+                    <td class="small">{{ vol.total_hours }} hrs</td>
+                    <td class="pe-4 text-end fw-bold text-primary">{{ vol.points }} pts</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-4 text-muted">No volunteers ranked yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

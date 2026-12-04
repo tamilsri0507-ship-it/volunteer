@@ -101,6 +101,7 @@ class Volunteer(models.Model):
     )
     emergency_contact = models.CharField(max_length=120, blank=True)
     bio = models.TextField(blank=True)
+    points = models.PositiveIntegerField(default=0)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -129,3 +130,75 @@ class Volunteer(models.Model):
             status__in=['PRESENT', 'COMPLETED', 'LATE'],
         ).aggregate(total=models.Sum('hours_logged'))['total']
         return total or 0
+
+    @property
+    def reward_level(self):
+        if self.points >= 300:
+            return 'Platinum Leader'
+        if self.points >= 150:
+            return 'Gold Champion'
+        if self.points >= 50:
+            return 'Silver Advocate'
+        return 'Bronze Starter'
+
+    @property
+    def next_level_target(self):
+        if self.points >= 300:
+            return 300
+        if self.points >= 150:
+            return 300
+        if self.points >= 50:
+            return 150
+        return 50
+
+    @property
+    def level_progress_pct(self):
+        target = self.next_level_target
+        if self.points >= 300:
+            return 100
+        return min(100, round((self.points / target) * 100)) if target else 0
+
+
+class Badge(models.Model):
+    """Achievement badge awarded to volunteers for milestones."""
+
+    code = models.CharField(max_length=32, unique=True)
+    name = models.CharField(max_length=80)
+    description = models.CharField(max_length=200)
+    icon = models.CharField(max_length=50, default='bi-award-fill')
+    points_required = models.PositiveIntegerField(default=0)
+    color_class = models.CharField(max_length=40, default='bg-purple-soft text-primary')
+
+    class Meta:
+        ordering = ['points_required', 'name']
+
+    def __str__(self):
+        return self.name
+
+
+class VolunteerBadge(models.Model):
+    """Tracks badges earned by a volunteer."""
+
+    volunteer = models.ForeignKey(
+        Volunteer,
+        on_delete=models.CASCADE,
+        related_name='earned_badges',
+    )
+    badge = models.ForeignKey(
+        Badge,
+        on_delete=models.CASCADE,
+        related_name='volunteer_awards',
+    )
+    earned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-earned_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['volunteer', 'badge'],
+                name='unique_volunteer_badge',
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.volunteer} - {self.badge.name}'

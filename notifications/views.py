@@ -8,8 +8,9 @@ from django.views.decorators.http import require_POST
 
 from volunteers.permissions import organizer_or_admin_required, zone_lead_or_above_required
 from .forms import AnnouncementForm
-from .models import Announcement, AuditLog, Notification
-from .services import log_audit, notify_users
+from .messaging_forms import DirectMessageForm
+from .models import Announcement, AuditLog, DirectMessage, Notification
+from .services import log_audit, notify_user, notify_users
 
 
 @login_required
@@ -125,3 +126,73 @@ def audit_log_view(request):
             'target_filter': target_filter,
         },
     )
+
+
+@login_required
+def messages_inbox_view(request):
+    """Volunteer-Organizer direct messaging inbox, sent log, and compose form."""
+    if request.method == 'POST':
+        form = DirectMessageForm(request.POST, sender=request.user)
+        if form.is_valid():
+            msg = form.save(commit=False)
+            msg.sender = request.user
+            msg.save()
+
+            log_audit(
+                user=request.user,
+                action='DIRECT_MESSAGE_SENT',
+                target_model='DirectMessage',
+                target_id=msg.id,
+                new_state=f'to={msg.recipient.username}',
+                details=f'{request.user.username} sent message "{msg.subject}" to {msg.recipient.username}',
+            )
+            notify_user(
+                recipient=msg.recipient,
+                notification_type=Notification.DIRECT_MESSAGE,
+                title=f'New Message: {msg.subject}',
+                message=f'From {request.user.get_full_name() or request.user.username}: {msg.body[:140]}',
+                link=reverse('notifications:messages'),
+            )
+            messages.success(request, f'Message sent to {msg.recipient.get_full_name() or msg.recipient.username}.')
+            return redirect('notifications:messages')
+    else:
+        initial = {}
+        if request.GET.get('to'):
+            initial['recipient'] = request.GET.get('to')
+        if request.GET.get('event'):
+            initial['event'] = request.GET.get('event')
+        form = DirectMessageForm(sender=request.user, initial=initial)
+
+    inbox = (
+        DirectMessage.objects.filter(recipient=request.user)
+        .select_related('sender', 'event')
+        .order_by('-created_at')
+    )
+    sent_messages = (
+        DirectMessage.objects.filter(sender=request.user)
+        .select_related('recipient', 'event')
+        .order_by('-created_at')
+    )
+    unread_msg_count = inbox.filter(is_read=False).count()
+
+    return render(
+        request,
+        'notifications/messages_inbox.html',
+        {
+            'form': form,
+            'inbox': inbox[:40],
+            'sent_messages': sent_messages[:40],
+            'unread_msg_count': unread_msg_count,
+        },
+    )
+
+
+@login_required
+@require_POST
+def message_mark_read_view(request, pk):
+    """Mark a received direct message as read."""
+    msg = get_object_or_404(DirectMessage, pk=pk, recipient=request.user)
+    if not msg.is_read:
+        msg.is_read = True
+        msg.save(update_fields=['is_read'])
+    return redirect('notifications:messages')

@@ -16,24 +16,40 @@
                         {{ form.title }}
                         {% for err in form.title.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                     </div>
-                    <div class="col-12">
+                    <div class="col-md-6">
                         <label class="form-label small fw-semibold">Location *</label>
                         {{ form.location }}
                         {% for err in form.location.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">City</label>
+                        {{ form.city }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Latitude</label>
+                        {{ form.latitude }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Longitude</label>
+                        {{ form.longitude }}
+                    </div>
+                    <div class="col-md-3">
                         <label class="form-label small fw-semibold">Start Date *</label>
                         {{ form.start_date }}
                         {% for err in form.start_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label small fw-semibold">End Date *</label>
                         {{ form.end_date }}
                         {% for err in form.end_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label small fw-semibold">Status *</label>
                         {{ form.status }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Est. People Helped</label>
+                        {{ form.people_helped_estimate }}
                     </div>
                     <div class="col-12">
                         <label class="form-label small fw-semibold">Description *</label>

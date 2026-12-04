@@ -9,9 +9,14 @@
         <h5 class="fw-bold mb-1">Attendance Summary</h5>
         <p class="text-muted small mb-0">Verified check-ins and volunteer service hours recorded by Zone Leads.</p>
     </div>
-    <div class="text-end">
-        <div class="fs-3 fw-bold text-primary">{{ total_hours }} hrs</div>
-        <div class="small text-muted">Total Logged Hours</div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{% url 'attendance:certificates' %}" class="btn btn-sm btn-outline-navy">
+            <i class="bi bi-award me-1"></i>Certificates
+        </a>
+        <div class="text-end ms-2">
+            <div class="fs-3 fw-bold text-primary">{{ total_hours }} hrs</div>
+            <div class="small text-muted">Total Logged Hours</div>
+        </div>
     </div>
 </div>
 

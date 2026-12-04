@@ -1,19 +1,24 @@
+import json
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.db.models import Count, Q, Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
-from attendance.models import Attendance
+from attendance.models import Attendance, Certificate
 from events.models import Event, Zone
 from notifications.models import Announcement, AuditLog, Notification
 from notifications.services import log_audit
 from shifts.models import Shift, Signup
 
+from .assistant import answer_volunteer_query
 from .forms import AdminUserRoleForm, CustomLoginForm, ProfileUpdateForm, RegistrationForm
-from .models import User, UserRole, Volunteer
+from .gamification import sync_volunteer_rewards
+from .models import Badge, User, UserRole, Volunteer, VolunteerBadge
 from .permissions import admin_required, ensure_volunteer_profile
 
 
@@ -374,3 +379,163 @@ def user_management_view(request):
             'role_filter': role_filter,
         },
     )
+
+
+@login_required
+def impact_analytics_view(request):
+    """Display volunteer impact analytics with interactive Chart.js visualizations."""
+    volunteer = ensure_volunteer_profile(request.user)
+    sync_volunteer_rewards(volunteer, notify=False)
+
+    all_attendance = Attendance.objects.filter(
+        signup__volunteer=volunteer,
+        signup__status=Signup.REGISTERED,
+    ).select_related('signup__shift', 'signup__shift__event', 'signup__shift__zone')
+
+    verified_statuses = [Attendance.PRESENT, Attendance.COMPLETED, Attendance.LATE]
+    verified_records = all_attendance.filter(status__in=verified_statuses)
+
+    total_hours = float(verified_records.aggregate(total=Sum('hours_logged'))['total'] or 0)
+    participated_events = Event.objects.filter(
+        shifts__signups__volunteer=volunteer,
+        shifts__signups__status=Signup.REGISTERED,
+        shifts__signups__attendance__status__in=verified_statuses,
+    ).distinct()
+    total_events_participated = participated_events.count()
+
+    total_records_count = all_attendance.count()
+    attended_count = verified_records.count()
+    attendance_rate = round((attended_count / total_records_count) * 100) if total_records_count else 0
+
+    people_helped = sum(ev.people_helped_estimate for ev in participated_events)
+    if people_helped == 0 and total_hours > 0:
+        people_helped = round(total_hours * 5)
+
+    # Chart 1: Hours per event
+    event_hours_rows = (
+        verified_records.values('signup__shift__event__title')
+        .annotate(hours=Sum('hours_logged'))
+        .order_by('-hours')[:6]
+    )
+    hours_by_event_chart = {
+        'labels': [r['signup__shift__event__title'] for r in event_hours_rows] or ['No Verified Events Yet'],
+        'values': [float(r['hours'] or 0) for r in event_hours_rows] or [0],
+    }
+
+    # Chart 2: Attendance status breakdown
+    status_counts = {
+        row['status']: row['count']
+        for row in all_attendance.values('status').annotate(count=Count('id'))
+    }
+    attendance_stats_chart = {
+        'labels': ['Present', 'Completed', 'Checked In', 'Late', 'Pending', 'Absent'],
+        'values': [
+            status_counts.get(Attendance.PRESENT, 0),
+            status_counts.get(Attendance.COMPLETED, 0),
+            status_counts.get(Attendance.CHECKED_IN, 0),
+            status_counts.get(Attendance.LATE, 0),
+            status_counts.get(Attendance.PENDING, 0),
+            status_counts.get(Attendance.ABSENT, 0),
+        ],
+    }
+
+    # Chart 3: Hours by operational zone
+    zone_rows = (
+        verified_records.values('signup__shift__zone__name')
+        .annotate(hours=Sum('hours_logged'))
+        .order_by('-hours')[:6]
+    )
+    zone_hours_chart = {
+        'labels': [r['signup__shift__zone__name'] for r in zone_rows] or ['No Zone Data Yet'],
+        'values': [float(r['hours'] or 0) for r in zone_rows] or [0],
+    }
+
+    certificates_count = Certificate.objects.filter(volunteer=volunteer).count()
+
+    return render(
+        request,
+        'volunteers/impact_analytics.html',
+        {
+            'volunteer': volunteer,
+            'total_hours': round(total_hours, 2),
+            'total_events_participated': total_events_participated,
+            'attendance_rate': attendance_rate,
+            'attended_count': attended_count,
+            'total_records_count': total_records_count,
+            'people_helped': people_helped,
+            'certificates_count': certificates_count,
+            'participated_events': participated_events,
+            'hours_by_event_chart': hours_by_event_chart,
+            'attendance_stats_chart': attendance_stats_chart,
+            'zone_hours_chart': zone_hours_chart,
+        },
+    )
+
+
+@login_required
+def leaderboard_view(request):
+    """Display top volunteers, reward levels, and achievement badges."""
+    my_volunteer = ensure_volunteer_profile(request.user)
+    for vol in Volunteer.objects.select_related('user').all():
+        sync_volunteer_rewards(vol, notify=False)
+
+    all_volunteers = list(
+        Volunteer.objects.select_related('user')
+        .prefetch_related('earned_badges__badge')
+        .filter(user__is_active=True)
+        .order_by('-points', 'user__first_name', 'user__username')
+    )
+
+    my_rank = None
+    for idx, vol in enumerate(all_volunteers, start=1):
+        vol.rank_position = idx
+        if vol.id == my_volunteer.id:
+            my_rank = idx
+
+    all_badges = Badge.objects.all()
+    earned_badge_ids = set(
+        VolunteerBadge.objects.filter(volunteer=my_volunteer).values_list('badge_id', flat=True)
+    )
+
+    return render(
+        request,
+        'volunteers/leaderboard.html',
+        {
+            'leaderboard': all_volunteers[:20],
+            'my_volunteer': my_volunteer,
+            'my_rank': my_rank,
+            'all_badges': all_badges,
+            'earned_badge_ids': earned_badge_ids,
+        },
+    )
+
+
+@login_required
+def assistant_page_view(request):
+    """Dedicated AI Volunteer Assistant chat page."""
+    initial_data = answer_volunteer_query(request.user, '')
+    return render(
+        request,
+        'volunteers/assistant.html',
+        {
+            'suggestions': initial_data['suggestions'],
+        },
+    )
+
+
+@login_required
+@require_POST
+def assistant_ask_api(request):
+    """JSON endpoint powering the AI Volunteer Assistant chat widget."""
+    message = ''
+    if request.content_type and 'application/json' in request.content_type:
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+            message = body.get('message', '')
+        except (ValueError, UnicodeDecodeError):
+            message = ''
+    else:
+        message = request.POST.get('message', '')
+
+    result = answer_volunteer_query(request.user, message)
+    return JsonResponse({'ok': True, **result})

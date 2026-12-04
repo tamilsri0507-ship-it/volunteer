@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 
 class Zone(models.Model):
@@ -52,6 +54,13 @@ class Event(models.Model):
         related_name='organized_events',
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=UPCOMING)
+    people_helped_estimate = models.PositiveIntegerField(
+        default=25,
+        help_text='Estimated community members supported per event',
+    )
+    city = models.CharField(max_length=100, blank=True, default='Chennai')
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -65,3 +74,40 @@ class Event(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class EventFeedback(models.Model):
+    """Volunteer rating and feedback for an event."""
+
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.CASCADE,
+        related_name='feedbacks',
+    )
+    volunteer = models.ForeignKey(
+        'volunteers.Volunteer',
+        on_delete=models.CASCADE,
+        related_name='feedbacks',
+    )
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)]
+    )
+    comment = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['event', 'volunteer'],
+                name='unique_event_volunteer_feedback',
+            ),
+            models.CheckConstraint(
+                condition=Q(rating__gte=1, rating__lte=5),
+                name='event_feedback_rating_1_to_5',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.event.title} - {self.volunteer} ({self.rating}/5)'

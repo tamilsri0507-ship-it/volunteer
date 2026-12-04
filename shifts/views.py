@@ -406,3 +406,86 @@ def live_dashboard_api(request):
         ).count()
 
     return JsonResponse(data)
+
+
+@organizer_or_admin_required
+def registrations_manage_view(request):
+    """Allow Organizers and Admins to review, approve, or reject volunteer registrations."""
+    approval_filter = request.GET.get('approval', '').strip()
+    signups_qs = (
+        Signup.objects.filter(status=Signup.REGISTERED)
+        .select_related('volunteer__user', 'shift', 'shift__event', 'shift__zone')
+        .order_by('-registered_at')
+    )
+    if not request.user.is_admin_role:
+        signups_qs = signups_qs.filter(shift__event__organizer=request.user)
+    if approval_filter:
+        signups_qs = signups_qs.filter(approval_status=approval_filter)
+
+    return render(
+        request,
+        'shifts/registrations_manage.html',
+        {
+            'signups': signups_qs[:100],
+            'approval_filter': approval_filter,
+            'approval_choices': Signup.APPROVAL_CHOICES,
+        },
+    )
+
+
+@organizer_or_admin_required
+@require_POST
+def registration_decision_view(request, signup_id):
+    """Approve or reject a volunteer shift registration and send a smart notification."""
+    signup = get_object_or_404(
+        Signup.objects.select_related('shift', 'shift__event', 'volunteer__user'),
+        pk=signup_id,
+    )
+    if not can_manage_shift(request.user, signup.shift):
+        messages.error(request, 'You do not have permission to manage this registration.')
+        return redirect('shifts:registrations_manage')
+
+    decision = request.POST.get('decision', '').strip().upper()
+    prev_state = f'status={signup.status}, approval={signup.approval_status}'
+    shift = signup.shift
+
+    if decision == Signup.APPROVED:
+        signup.approval_status = Signup.APPROVED
+        signup.status = Signup.REGISTERED
+        signup.save(update_fields=['approval_status', 'status', 'updated_at'])
+        shift.sync_capacity_status(save=True)
+        notify_user(
+            recipient=signup.volunteer.user,
+            notification_type=Notification.APPROVAL_STATUS,
+            title=f'Registration Approved: {shift.title}',
+            message=f'Your registration for "{shift.title}" ({shift.event.title}) has been approved.',
+            link=reverse('shifts:shift_detail', args=[shift.pk]),
+        )
+        messages.success(request, f'Approved {signup.volunteer} for {shift.title}.')
+    elif decision == Signup.REJECTED:
+        signup.approval_status = Signup.REJECTED
+        signup.status = Signup.CANCELLED
+        signup.save(update_fields=['approval_status', 'status', 'updated_at'])
+        shift.sync_capacity_status(save=True)
+        notify_user(
+            recipient=signup.volunteer.user,
+            notification_type=Notification.APPROVAL_STATUS,
+            title=f'Registration Declined: {shift.title}',
+            message=f'Your registration for "{shift.title}" ({shift.event.title}) was declined by the coordinator.',
+            link=reverse('shifts:shift_list'),
+        )
+        messages.info(request, f'Rejected registration for {signup.volunteer}.')
+    else:
+        messages.error(request, 'Invalid decision.')
+        return redirect('shifts:registrations_manage')
+
+    log_audit(
+        user=request.user,
+        action=f'REGISTRATION_{decision}',
+        target_model='Signup',
+        target_id=signup.id,
+        previous_state=prev_state,
+        new_state=f'status={signup.status}, approval={signup.approval_status}',
+        details=f'{request.user.username} marked {signup.volunteer} as {decision} for "{shift.title}"',
+    )
+    return redirect('shifts:registrations_manage')

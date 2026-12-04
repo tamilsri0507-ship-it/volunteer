@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Registrations | VolunteerConnect{% endblock %}
+{% block page_heading %}Volunteer Registrations{% endblock %}
+
+{% block content %}
+<div class="vc-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Registration Approval & Management</h5>
+            <p class="text-muted small mb-0">Approve or decline volunteer shift signups and trigger instant status notifications.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'attendance:report_csv' %}" class="btn btn-sm btn-outline-navy"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+            <a href="{% url 'attendance:report_pdf' %}" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-pdf me-1"></i>Summary PDF</a>
+        </div>
+    </div>
+
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Filter by Approval Status</label>
+            <select name="approval" class="form-select">
+                <option value="">All Registrations</option>
+                {% for code, label in approval_choices %}
+                    <option value="{{ code }}" {% if approval_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{% url 'shifts:registrations_manage' %}" class="btn btn-outline-navy">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="vc-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-4">Volunteer</th>
+                    <th>Shift & Event</th>
+                    <th>Schedule</th>
+                    <th>Approval</th>
+                    <th class="pe-4 text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in signups %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="fw-semibold">{{ s.volunteer }}</div>
+                        <small class="text-muted">{{ s.volunteer.skills|default:"General Volunteer" }}</small>
+                    </td>
+                    <td>
+                        <div class="fw-semibold small">{{ s.shift.title }}</div>
+                        <small class="text-muted">{{ s.shift.event.title }} • {{ s.shift.zone.name }}</small>
+                    </td>
+                    <td class="small">{{ s.shift.date|date:"M d, Y" }} • {{ s.shift.start_time|time:"H:i" }}–{{ s.shift.end_time|time:"H:i" }}</td>
+                    <td>
+                        <span class="badge {% if s.approval_status == 'APPROVED' %}bg-success-soft text-success{% elif s.approval_status == 'REJECTED' %}bg-danger-soft text-danger{% else %}bg-warning-soft text-warning{% endif %}">
+                            {{ s.get_approval_status_display }}
+                        </span>
+                    </td>
+                    <td class="pe-4 text-end">
+                        <form method="post" action="{% url 'shifts:registration_decision' s.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="decision" value="APPROVED">
+                            <button type="submit" class="btn btn-sm btn-outline-success">Approve</button>
+                        </form>
+                        <form method="post" action="{% url 'shifts:registration_decision' s.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="decision" value="REJECTED">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center py-4 text-muted">No active registrations found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -10,4 +10,6 @@ urlpatterns = [
     path('announcements/', views.announcements_list_view, name='announcements'),
     path('announcements/create/', views.announcement_create_view, name='announcement_create'),
     path('audit-log/', views.audit_log_view, name='audit_log'),
+    path('messages/', views.messages_inbox_view, name='messages'),
+    path('messages/<int:pk>/read/', views.message_mark_read_view, name='message_read'),
 ]

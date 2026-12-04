@@ -4,11 +4,13 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from attendance.certificates import issue_eligible_certificates_for_volunteer
 from attendance.models import Attendance
-from events.models import Event, Zone
-from notifications.models import Announcement, AuditLog, Notification
+from events.models import Event, EventFeedback, Zone
+from notifications.models import Announcement, AuditLog, DirectMessage, Notification
 from shifts.models import Shift, Signup
 from shifts.services import register_volunteer_for_shift
+from volunteers.gamification import sync_volunteer_rewards
 from volunteers.models import User, UserRole, Volunteer
 from volunteers.signals import ensure_default_roles
 
@@ -108,34 +110,57 @@ class Command(BaseCommand):
                 defaults={
                     'description': 'Annual community 10K run and sustainability expo supporting urban parks.',
                     'location': 'Central Civic Park',
+                    'city': 'Chennai',
+                    'latitude': Decimal('13.082700'),
+                    'longitude': Decimal('80.270700'),
+                    'people_helped_estimate': 150,
                     'start_date': today - timedelta(days=2),
                     'end_date': today + timedelta(days=7),
                     'organizer': organizer1,
                     'status': Event.ACTIVE,
                 },
             )
+            if not ev1.latitude:
+                ev1.city, ev1.latitude, ev1.longitude, ev1.people_helped_estimate = 'Chennai', Decimal('13.082700'), Decimal('80.270700'), 150
+                ev1.save(update_fields=['city', 'latitude', 'longitude', 'people_helped_estimate'])
+
             ev2, _ = Event.objects.get_or_create(
                 title='Neighborhood Food & Supply Drive',
                 defaults={
                     'description': 'Sorting and distributing fresh produce and essential kits to local families.',
                     'location': 'Eastside Community Center',
+                    'city': 'Chennai',
+                    'latitude': Decimal('13.060400'),
+                    'longitude': Decimal('80.249600'),
+                    'people_helped_estimate': 90,
                     'start_date': today + timedelta(days=1),
                     'end_date': today + timedelta(days=10),
                     'organizer': organizer1,
                     'status': Event.UPCOMING,
                 },
             )
+            if not ev2.latitude:
+                ev2.city, ev2.latitude, ev2.longitude, ev2.people_helped_estimate = 'Chennai', Decimal('13.060400'), Decimal('80.249600'), 90
+                ev2.save(update_fields=['city', 'latitude', 'longitude', 'people_helped_estimate'])
+
             ev3, _ = Event.objects.get_or_create(
                 title='Campus Health & Blood Donation Camp',
                 defaults={
                     'description': 'Supporting donor registration, refreshments, and post-donation care.',
                     'location': 'University Student Union',
+                    'city': 'Bengaluru',
+                    'latitude': Decimal('12.971600'),
+                    'longitude': Decimal('77.594600'),
+                    'people_helped_estimate': 120,
                     'start_date': today + timedelta(days=3),
                     'end_date': today + timedelta(days=12),
                     'organizer': organizer1,
                     'status': Event.UPCOMING,
                 },
             )
+            if not ev3.latitude:
+                ev3.city, ev3.latitude, ev3.longitude, ev3.people_helped_estimate = 'Bengaluru', Decimal('12.971600'), Decimal('77.594600'), 120
+                ev3.save(update_fields=['city', 'latitude', 'longitude', 'people_helped_estimate'])
 
             def get_or_create_shift(event, zone, title, date, start_t, end_t, cap, status=Shift.OPEN, desc=''):
                 shift, created = Shift.objects.get_or_create(
@@ -250,6 +275,28 @@ class Command(BaseCommand):
                     'notification_type': Notification.ANNOUNCEMENT,
                     'message': 'Explore live shifts, check overlap protection, and track your volunteer hours in one place.',
                     'link': '/shifts/',
+                },
+            )
+
+            for v_prof in (v1_profile, v2_profile, v3_profile):
+                issue_eligible_certificates_for_volunteer(v_prof)
+                sync_volunteer_rewards(v_prof, notify=False)
+
+            EventFeedback.objects.get_or_create(
+                event=ev1,
+                volunteer=v1_profile,
+                defaults={
+                    'rating': 5,
+                    'comment': 'Well-organized volunteer briefing and smooth shift coordination!',
+                },
+            )
+            DirectMessage.objects.get_or_create(
+                sender=organizer1,
+                recipient=vol1,
+                event=ev1,
+                subject='Welcome to the Eco Fair Team!',
+                defaults={
+                    'body': 'Thank you for joining the Morning Volunteer Check-In Desk. Reach out here if you have any questions.',
                 },
             )
 

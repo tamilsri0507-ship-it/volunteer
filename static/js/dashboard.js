@@ -107,4 +107,82 @@
             });
         }
     }
+
+    // Volunteer Impact Analytics Charts
+    const impactEventEl = document.getElementById('impact-event-hours-data');
+    const impactAttEl = document.getElementById('impact-attendance-data');
+    const impactZoneEl = document.getElementById('impact-zone-hours-data');
+
+    if (typeof Chart !== 'undefined' && impactEventEl) {
+        const d = JSON.parse(impactEventEl.textContent);
+        const ctx = document.getElementById('impactEventHoursChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: d.labels,
+                    datasets: [{
+                        label: 'Verified Hours',
+                        data: d.values,
+                        backgroundColor: '#6129D9',
+                        borderRadius: 8,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } },
+                },
+            });
+        }
+    }
+
+    if (typeof Chart !== 'undefined' && impactAttEl) {
+        const d = JSON.parse(impactAttEl.textContent);
+        const ctx = document.getElementById('impactAttendanceChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: d.labels,
+                    datasets: [{
+                        data: d.values,
+                        backgroundColor: ['#16A34A', '#21145C', '#6129D9', '#8B5CF6', '#C4B5FD', '#EC4899'],
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    cutout: '62%',
+                    plugins: { legend: { position: 'bottom' } },
+                },
+            });
+        }
+    }
+
+    if (typeof Chart !== 'undefined' && impactZoneEl) {
+        const d = JSON.parse(impactZoneEl.textContent);
+        const ctx = document.getElementById('impactZoneHoursChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: d.labels,
+                    datasets: [{
+                        label: 'Hours by Zone',
+                        data: d.values,
+                        backgroundColor: '#8B5CF6',
+                        borderRadius: 8,
+                    }],
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true } },
+                },
+            });
+        }
+    }
 })();

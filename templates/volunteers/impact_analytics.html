@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Impact Analytics | VolunteerConnect{% endblock %}
+{% block page_heading %}Volunteer Impact Analytics{% endblock %}
+
+{% block content %}
+{{ hours_by_event_chart|json_script:"impact-event-hours-data" }}
+{{ attendance_stats_chart|json_script:"impact-attendance-data" }}
+{{ zone_hours_chart|json_script:"impact-zone-hours-data" }}
+
+<!-- KPI Summary Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vc-icon-box bg-purple-soft"><i class="bi bi-clock-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-medium">Volunteering Hours</div>
+                    <div class="fs-3 fw-bold lh-1 mt-1">{{ total_hours }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vc-icon-box bg-success-soft"><i class="bi bi-calendar2-check-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-medium">Events Participated</div>
+                    <div class="fs-3 fw-bold lh-1 mt-1">{{ total_events_participated }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vc-icon-box bg-lavender-soft"><i class="bi bi-graph-up-arrow"></i></div>
+                <div>
+                    <div class="small text-muted fw-medium">Attendance Rate</div>
+                    <div class="fs-3 fw-bold lh-1 mt-1">{{ attendance_rate }}%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="vc-stat-card">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vc-icon-box bg-pink-soft"><i class="bi bi-heart-fill"></i></div>
+                <div>
+                    <div class="small text-muted fw-medium">People Helped</div>
+                    <div class="fs-3 fw-bold lh-1 mt-1">{{ people_helped }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="vc-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Hours Contributed by Event</h5>
+            <canvas id="impactEventHoursChart" height="150"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="vc-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Attendance Statistics</h5>
+            <canvas id="impactAttendanceChart" height="190"></canvas>
+            <div class="text-center small text-muted mt-2">
+                {{ attended_count }} verified attendance record(s) out of {{ total_records_count }} total signup(s).
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="vc-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill me-2 text-primary"></i>Hours by Operational Zone</h5>
+            <canvas id="impactZoneHoursChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="vc-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-stars me-2 text-primary"></i>Participated Events Impact</h5>
+                <a href="{% url 'attendance:certificates' %}" class="btn btn-sm btn-outline-navy">Certificates ({{ certificates_count }})</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Location</th>
+                            <th>Dates</th>
+                            <th class="text-end">Est. People Helped</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ev in participated_events %}
+                        <tr>
+                            <td><a href="{% url 'events:event_detail' ev.pk %}" class="fw-semibold text-decoration-none text-dark">{{ ev.title }}</a></td>
+                            <td class="small">{{ ev.location }}</td>
+                            <td class="small text-muted">{{ ev.start_date|date:"M d, Y" }}</td>
+                            <td class="text-end fw-semibold text-primary">{{ ev.people_helped_estimate }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center py-4 text-muted">Attend an event shift to see your community impact!</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

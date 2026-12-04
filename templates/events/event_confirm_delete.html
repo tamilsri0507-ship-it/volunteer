@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Event | VolunteerConnect{% endblock %}
+{% block page_heading %}Confirm Event Deletion{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="vc-card p-4 p-md-5 text-center">
+            <div class="vc-icon-box bg-danger-soft mx-auto mb-3"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <h4 class="fw-bold text-navy mb-2">Delete "{{ event.title }}"?</h4>
+            <p class="text-muted small mb-4">
+                This will permanently remove the event and its shifts. All currently registered volunteers will automatically receive a cancellation notification.
+            </p>
+            <form method="post" class="d-flex justify-content-center gap-2">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger px-4">Yes, Delete Event</button>
+                <a href="{% url 'events:event_detail' event.pk %}" class="btn btn-outline-navy px-4">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

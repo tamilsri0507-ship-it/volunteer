@@ -145,6 +145,16 @@ class Signup(models.Model):
         (CANCELLED, 'Cancelled'),
     ]
 
+    APPROVED = 'APPROVED'
+    PENDING = 'PENDING'
+    REJECTED = 'REJECTED'
+
+    APPROVAL_CHOICES = [
+        (APPROVED, 'Approved'),
+        (PENDING, 'Pending Review'),
+        (REJECTED, 'Rejected'),
+    ]
+
     shift = models.ForeignKey(
         Shift,
         on_delete=models.CASCADE,
@@ -156,6 +166,7 @@ class Signup(models.Model):
         related_name='signups',
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=REGISTERED)
+    approval_status = models.CharField(max_length=20, choices=APPROVAL_CHOICES, default=APPROVED)
     notes = models.CharField(max_length=255, blank=True)
     registered_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
